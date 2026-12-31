@@ -358,7 +358,7 @@ function veilify(m) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vVu;')
       .replace('#include <opaque_fragment>', `float rim = pow( 1.0 - abs( dot( normalize( vViewPosition ), normal ) ), 2.5 );
         float hem = smoothstep( 0.006, 0.002, min( vVu.x, 1.0 - vVu.x ) ) * smoothstep( 0.25, 0.32, vVu.y );
-        diffuseColor.a = clamp( 0.09 + rim * 0.35 + hem * 0.5, 0.0, 0.8 );
+        diffuseColor.a = clamp( 0.09 + rim * 0.30 + hem * 0.35, 0.0, 0.7 ) * smoothstep( 1.0, 0.72, vVu.y );
         #include <opaque_fragment>`);
   };
 }

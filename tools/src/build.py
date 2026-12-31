@@ -14,6 +14,21 @@ fade=np.clip((C[1]-1.6-V[:,1])/.8,0,1)[:,None];V+=.22*(uw-ub)*fade
 bi=[i for i,n in enumerate(g) if n=='body'];BF=[f[i] for i in bi];BFT=[ft[i] for i in bi]
 BT=tris(BF);bv=np.unique(BT);BN=vnormals(V,BT)
 hm=(VP[:,1]>C[1]-.3)&(np.arange(len(V))<13380);hoff=(V-VP)[hm&(VP[:,2]<C[2]-.6)].mean(0);C2=C+hoff
+# ---- soft oval jaw: round the bone corner, melt the ridge under the chin; lips, nose and eyes are protected
+import scipy.sparse as sp
+ss_=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
+hz_=C2[2]-.95;rel=C2[1]-V[:,1];ax_=np.abs(V[:,0]);isb=np.zeros(len(V),bool);isb[bv]=True
+my_=C2[1]-.283                                   # mouth height
+prot=np.exp(-(np.maximum(ax_-.16,0)/.13)**2)*ss_(-.20,-.12,V[:,1]-my_)*ss_(hz_+.35,hz_+.6,V[:,2])
+ear=np.exp(-(((ax_-.80)/.16)**2+((rel-.02)/.24)**2+((V[:,2]-(hz_-.02))/.30)**2)**2)
+wj_=ss_(-.10,.18,rel)*(1-ss_(1.15,1.7,rel))*(1-prot)*(1-np.clip(ear*1.3,0,1))*isb
+e_=np.unique(np.sort(np.vstack([BT[:,[0,1]],BT[:,[1,2]],BT[:,[2,0]]]),1),axis=0);Aj=sp.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(V),)*2).tocsr();Aj=sp.diags(1/np.maximum(np.asarray(Aj.sum(1)).ravel(),1))@Aj
+go=np.exp(-(((rel-.50)/.30)**2+((V[:,2]-(hz_+.22))/.42)**2))*ss_(.35,.6,ax_)*wj_
+V[:,0]*=1-.085*go;V[:,1]+=.055*go
+wr_=wj_*(.35+.65*ss_(.05,.35,rel))
+for _ in range(38):
+    V+=(Aj@V-V)*(.5*wr_)[:,None];V-=(Aj@V-V)*(.44*wr_)[:,None]
+V[bv,0]=V[bv,0];BN=vnormals(V,BT)
 floor=V[bv][:,1].min();print('head offset',hoff,'floor',floor)
 SC=.1
 def W2(X): return (X-[0,floor,0])*SC
@@ -113,7 +128,7 @@ def neck_s(X):   # >0 = above neckline (skin), signed vertical-ish distance
     ax=np.abs(X[:,0]);fr=X[:,2]>.0
     yf=clav[1]-1.12+.55*np.clip(ax/1.15,0,2)**3.2     # front scoop
     yb=clav[1]-.35+.25*np.clip(ax/1.2,0,2)**3
-    t=1/(1+np.exp(-(X[:,2]-.05)/.12));return X[:,1]-(yf*t+yb*(1-t)+3.4*np.clip(ax-.98,0,2))
+    t=1/(1+np.exp(-(X[:,2]-.05)/.26));return X[:,1]-(yf*t+yb*(1-t)+3.4*.10*np.log1p(np.exp((ax-1.02)/.10)))
 # ---------- head skin
 E='expression/units/caucasian/'
 blink=target(E+'eye-left-closure')+target(E+'eye-right-closure')
@@ -194,7 +209,7 @@ G.mesh('Lisa_bodice',W2(P),T3,n3,uv3,JJ,WW,mat=mBod,skin=0);print('bodice',len(P
 # ---------- sleeves
 for si,nm in enumerate('LR'):
     sg=1-2*si;a0=sh*[sg,1,1];e0=el[si];w0=wr[si]
-    ids,Q,F=region(lambda q:(V[q][:,0]*sg).min()>.8 and armW(q).max()>.22 and neck_s(V[q]).max()<.6 and armT(V[q],si).max()<1.02 and V[q][:,1].max()<sh[1]+1.2 and V[q][:,1].min()>w0[1]-1)
+    ids,Q,F=region(lambda q:(V[q][:,0]*sg).min()>.8 and armW(q).max()>.22 and neck_s(V[q]).min()<.3 and armT(V[q],si).max()<1.02 and V[q][:,1].max()<sh[1]+1.2 and V[q][:,1].min()>w0[1]-1)
     v,q,_,_=subdiv(V[ids],Q,None,2);T=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);n=vnormals(v,T);JJ,WW=wn(v)
     tl=armT(v,si);tu=((v-a0)@(e0-a0))/((e0-a0)@(e0-a0));low=tl>0
     along=np.where(low,1+tl,np.minimum(tu,1))          # 0 shoulder,1 elbow,2 wrist
@@ -215,7 +230,7 @@ for si,nm in enumerate('LR'):
     P=np.vstack([v2,v2]);uv=np.vstack([uv,uvB]);n=np.vstack([n,n]);JJ=np.vstack([JJ,JJ]);WW=np.vstack([WW,WW]);T=np.where(sm[:,None],T+len(v2),T)
     al0_=np.r_[along,along];D_=np.zeros((len(P),len(order)));np.add.at(D_,(np.arange(len(P))[:,None],JJ),WW);P0_,T0_,n0_,uv0_,JW0_=P,T,n,uv,D_
     for nm2,sg_,mt in(('upper',1,mGown),('lower',-1,mSat)):
-        PP,t,(n,uv,JW,al)=clip(P0_,T0_,[n0_,uv0_,JW0_,al0_[:,None]],(al0_-(.64 if sg_>0 else .5))*sg_);al=al[:,0];P=PP;n=n/np.linalg.norm(n,axis=1,keepdims=True);JJ,WW=top4(JW);uq=np.unique(t);mp=np.zeros(len(P),int);mp[uq]=np.arange(len(uq));X=P[uq].copy()
+        PP,t,(n,uv,JW,al)=clip(P0_,T0_,[n0_,uv0_,JW0_,al0_[:,None]],np.maximum((al0_-(.64 if sg_>0 else .5))*sg_,neck_s(P0_)+.03));al=al[:,0];P=PP;n=n/np.linalg.norm(n,axis=1,keepdims=True);JJ,WW=top4(JW);uq=np.unique(t);mp=np.zeros(len(P),int);mp[uq]=np.arange(len(uq));X=P[uq].copy()
         if nm2=='upper': X+=n[uq]*(.10*np.clip((al[uq]-.35)/.27,0,1))[:,None]
         G.mesh(f'Lisa_sleeve_{nm2}_{nm}',W2(X),mp[t],n[uq],uv[uq]*([1.5,1.5] if mt==mGown else [1,1.]),JJ[uq],WW[uq],mat=mt,skin=0)
     print('sleeve',len(P))
@@ -247,7 +262,7 @@ hz=C2[2]-.95;scalp=np.array([i for i in bv if V[i,1]>C2[1]-1.0 and i<13380])
 def hairline(X):
     top=np.load('build/hair_line.npz')['top']+hoff
     an=np.arctan2(np.abs(X[:,0]),X[:,2]-hz);return top[1]+.30-1.05*np.clip(an/1.2,0,1.6)**2.8
-st=[t for t in BT if V[t][:,1].min()>C2[1]-.95 and hairline(V[t]).max()<V[t][:,1].max()+.03 and not(abs(V[t][:,0]).min()>.78 and V[t][:,2].mean()>hz-.75 and V[t][:,1].max()<C2[1]+.45)]
+st=[t for t in BT if V[t][:,1].min()>C2[1]-.42 and hairline(V[t]).max()<V[t][:,1].max()+.03 and not(abs(V[t][:,0]).min()>.78 and V[t][:,2].mean()>hz-.75 and V[t][:,1].max()<C2[1]+.45)]
 st=np.array(st);ar=np.linalg.norm(np.cross(V[st[:,1]]-V[st[:,0]],V[st[:,2]]-V[st[:,0]]),axis=1)
 NS=3500;ti=rng.choice(len(st),NS,p=ar/ar.sum());bb=rng.dirichlet([1,1,1],NS);root=(V[st[ti]]*bb[...,None]).sum(1);ok=root[:,1]>hairline(root);root=root[ok]
 # dense front hairline & parting rows
@@ -270,16 +285,16 @@ N=len(root);side=np.where(np.abs(root[:,0])<.01,rng.choice([-1,1],N),np.sign(roo
 frontness=np.clip(1.3-an0/1.75,0,1)
 layer=rng.uniform(0,1,N);Lh=rng.uniform(4.1,5.3,N)*(1-.10*layer);K=26;ds=Lh/K
 X=root.copy();pth=[X.copy()];nr=[push(X,0)[1]]
-cl=rng.integers(0,70,N);tgx=side*np.where(frontness>.12,1.02+.42*rng.uniform(0,1,N),.05+1.0*rng.uniform(0,1,N));dr=np.zeros((N,3))
+cl=rng.integers(0,70,N);tgx=side*np.where(frontness>.32,1.02+.42*rng.uniform(0,1,N),-.10+1.05*rng.uniform(0,1,N));dr=np.zeros((N,3))
 for k in range(K):
     onhead=np.clip((X[:,1]-(C2[1]-.55))/.45,0,1)[:,None]
-    head=np.c_[side*1.0,-.62*np.ones(N),-.42*(1-.75*frontness)]
-    ear=np.clip((np.abs(X[:,0])-.45)/.3,0,1)[:,None];zt=np.where(frontness>.12,hz+.62*frontness-.30*layer,-.6);head=head*(1-ear)+np.c_[np.clip(side*.92-X[:,0],-.4,.4)*.6,-np.ones(N),np.clip(zt-X[:,2],-.7,.7)*.7]*ear
-    tz=np.where(frontness>.12,.55+.55*layer,-1.15-.2*layer)
+    head=np.c_[side*np.where(frontness>.32,1.0,.12),-.62*np.ones(N),-.42*(1-.75*frontness)]
+    ear=np.clip((np.abs(X[:,0])-.45)/.3,0,1)[:,None];zt=np.where(frontness>.32,hz+.62*frontness-.30*layer,-.6);head=head*(1-ear)+np.c_[np.clip(side*.92-X[:,0],-.4,.4)*.6,-np.ones(N),np.clip(zt-X[:,2],-.7,.7)*.7]*ear
+    tz=np.where(frontness>.32,.55+.55*layer,-1.15-.2*layer)
     fallv=np.c_[np.clip(tgx-X[:,0],-.5,.5)*.45,-np.ones(N),np.clip(tz-X[:,2],-.8,.8)*.42]
     d=head*onhead+fallv*(1-onhead);dr=.55*dr+.45*d if k else d
     d=dr/np.linalg.norm(dr,axis=1,keepdims=True);X=X+d*ds[:,None]
-    low_=np.clip((C2[1]+.75-X[:,1])/.6,0,1);off=np.where(onhead[:,0]>.02,.04+.13*layer*np.clip(k/5,0,1)+low_*(.07+.10*layer),.12+.17*layer+.36*((side>0)&(frontness>.12))*np.clip((clav[1]+.5-X[:,1])/.5,0,1));X,n,h=push(X,off)
+    low_=np.clip((C2[1]+.75-X[:,1])/.6,0,1);off=np.where(onhead[:,0]>.02,.04+.13*layer*np.clip(k/5,0,1)+low_*(.07+.10*layer),.12+.17*layer+.36*((side>0)&(frontness>.32))*np.clip((clav[1]+.5-X[:,1])/.5,0,1));X,n,h=push(X,off)
     pth.append(X.copy());nr.append(n)
 Pth=np.stack(pth,1);Nr=np.stack(nr,1)       # N,K+1,3
 for _ in range(3): Pth[:,1:-1]=.5*Pth[:,1:-1]+.25*(Pth[:,2:]+Pth[:,:-2])

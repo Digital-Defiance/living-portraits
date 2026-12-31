@@ -109,7 +109,7 @@ def bake(S=2048):
     hl=np.load('build/cor.npz');top=(V[hl['ci'][10]]*hl['cb'][10][:,None]).sum(0)
     np.save('build/lm3.npy',np.array([(V[hl['ci'][i]]*hl['cb'][i][:,None]).sum(0) for i in range(478)]))
     ang=np.arctan2(np.abs(X[...,0]),X[...,2]-(C[2]-.95));hy=top[1]+.30-1.05*np.clip(ang/1.2,0,1.6)**2.8
-    sc=1/(1+np.exp(-(y-hy-.04*np.clip(1.5-ang,0,1)+nz(3)*.02+nz(9)*.02)/.062));sc*=(y>C[1]-.9)
+    sc=1/(1+np.exp(-(y-hy-.11*np.clip((ang-.45)/.4,0,1)+nz(4)*.010)/.060));qf=np.clip((y-(C[1]-.75))/.45,0,1);sc*=qf*qf*(3-2*qf)
     np.savez('build/hair_line.npz',top=top)
     dark=np.array([14,9,10.]);alb=alb*(1-sc[...,None]*.93)+dark*sc[...,None]*.93
     # dilate into empties

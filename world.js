@@ -293,7 +293,7 @@ export class World {
   }
   update(dt, cam, who, dist) {
     this.t += dt; ATM.uTime.value = this.t; this.sky.position.copy(cam.position); this.gU.uC.value.copy(who); this.gU.uL.value.copy(who);
-    const h = clamp(dist * 1.5 + 1.0, 2.0, 24), c = this.sun.shadow.camera; if (Math.abs((this.sh || 0) - h) > this.sh * 0.12 || !this.sh) { this.sh = h; c.left = c.bottom = -h; c.right = c.top = h; c.near = 1; c.far = 130; c.updateProjectionMatrix(); this.sun.shadow.normalBias = 0.004 + h * 0.0016; }
+    const h = clamp(dist * 1.2 + 0.7, 1.35, 24), c = this.sun.shadow.camera; if (Math.abs((this.sh || 0) - h) > this.sh * 0.12 || !this.sh) { this.sh = h; c.left = c.bottom = -h; c.right = c.top = h; c.near = 1; c.far = 130; c.updateProjectionMatrix(); this.sun.shadow.normalBias = 0.004 + h * 0.0016; }
     const tx = this.sh * 2 / this.sun.shadow.mapSize.x, T = this.sun.target.position.copy(who); T.y += 0.9; T.x = Math.round(T.x / tx / 4) * tx * 4; T.z = Math.round(T.z / tx / 4) * tx * 4; this.sun.position.copy(T).addScaledVector(this.sunDir, 60);
     for (let i = 0; i < 14; i++) { const a = this.t * 0.055 + i * 0.13 + (i % 3) * 0.05, r = 60 + (i % 5) * 5; this.bO.position.set(Math.cos(a) * r, 42 + Math.sin(this.t * .3 + i) * 2 + i % 4, -70 + Math.sin(a) * r * .7); this.bO.rotation.set(0, -a, 0); this.bO.scale.setScalar(.6); this.bO.updateMatrix(); this.bd.setMatrixAt(i, this.bO.matrix); } this.bd.instanceMatrix.needsUpdate = true;
   }
