@@ -68,6 +68,35 @@ function hairify(m, u) {
   };
 }
 
+// ---- hair: every strand in the file becomes a smooth curve with finer siblings, plus short soft hairs at the brow
+function growHair(mesh, hi) {
+  const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+  const R = 27; // points per strand, as written by tools/src/build.py
+  const S = P.count / (R * 2) | 0, M = hi ? 40 : 30, kids = hi ? 2 : 1.35; let sd = 5; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), ga = () => (rn() + rn() + rn() - 1.5) * 1.15;
+  const jobs = []; for (let s = 0; s < S; s++) { const b = s * R * 2, y = P.getY(b), z = P.getZ(b); jobs.push([s, 0]); if (rn() < kids - 1 + 0.001) jobs.push([s, 1]); if (z > 0.075 && y > 1.45 && rn() < (hi ? 0.95 : 0.6)) jobs.push([s, 2]); }
+  const n = jobs.length * M * 2, pos = new Float32Array(n * 3), nor = new Int16Array(n * 3), tan = new Int16Array(n * 4), col = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = new Uint32Array(jobs.length * (M - 1) * 6);
+  const c = Array.from({ length: R }, () => V()), w = new Float32Array(R), nn = Array.from({ length: R }, () => V()), a = V(), b = V(), p = V(), t = V(), q = V(), bn = V(), prev = V(); let v = 0, ii = 0;
+  const cr = (o, f) => { const i = Math.min(R - 2, Math.floor(f)), u = f - i, A = c[Math.max(0, i - 1)], B = c[i], D = c[i + 1], E = c[Math.min(R - 1, i + 2)], u2 = u * u, u3 = u2 * u; const w0 = (-u3 + 2 * u2 - u) / 2, w1 = (3 * u3 - 5 * u2 + 2) / 2, w2 = (-3 * u3 + 4 * u2 + u) / 2, w3 = (u3 - u2) / 2; return o.set(0, 0, 0).addScaledVector(A, w0).addScaledVector(B, w1).addScaledVector(D, w2).addScaledVector(E, w3); };
+  for (const [s, kind] of jobs) {
+    const o = s * R * 2; for (let i = 0; i < R; i++) { a.fromBufferAttribute(P, o + i * 2); b.fromBufferAttribute(P, o + i * 2 + 1); c[i].copy(a).add(b).multiplyScalar(0.5); w[i] = a.distanceTo(b) * 0.5; nn[i].fromBufferAttribute(N, o + i * 2).normalize(); }
+    const len = kind === 2 ? 0.05 + rn() * 0.14 : 1, off = kind ? ga() * 0.0042 : 0, lift = kind === 1 ? Math.abs(ga()) * 0.0022 : 0, back = kind === 2 ? 0.0015 + rn() * 0.0065 : 0, thin = kind === 2 ? 0.32 : hi ? 0.60 : 0.80, shade = kind ? 0.75 + rn() * 0.6 : 1, wa = kind ? rn() * 0.0022 : 0.0006, wf = 5 + rn() * 8, wp = rn() * 6.28;
+    for (let k = 0; k < M; k++) {
+      const u = k / (M - 1), f = u * len * (R - 1), i = Math.min(R - 2, Math.floor(f)), e = f - i; cr(p, f); cr(q, Math.min(R - 1, f + 0.05)); cr(t, Math.max(0, f - 0.05)); t.subVectors(q, t).normalize(); const nm = a.copy(nn[i]).lerp(nn[i + 1], e).addScaledVector(t, 0).normalize(); bn.crossVectors(t, nm).normalize();
+      p.addScaledVector(bn, off * (0.45 + 0.55 * u) + Math.sin(u * wf + wp) * wa * u).addScaledVector(nm, lift * Math.min(1, u * 4) + (kind === 2 ? 0.0006 : 0)); if (back) p.addScaledVector(t, -back * (1 - u));
+      const W = (w[i] * (1 - e) + w[i + 1] * e) * thin * Math.min(1, 0.25 + u * 8) * (kind === 2 ? 1 - u * 0.9 : 1), fr = o + Math.round(f) * 2;
+      for (const sg of [-1, 1]) { pos[v * 3] = p.x + bn.x * W * sg; pos[v * 3 + 1] = p.y + bn.y * W * sg; pos[v * 3 + 2] = p.z + bn.z * W * sg;
+        // rounded normals across the ribbon make each strand read as a cylinder
+        q.copy(nm).addScaledVector(bn, sg * 0.55).normalize(); nor[v * 3] = q.x * 32767; nor[v * 3 + 1] = q.y * 32767; nor[v * 3 + 2] = q.z * 32767; tan[v * 4] = t.x * 32767; tan[v * 4 + 1] = t.y * 32767; tan[v * 4 + 2] = t.z * 32767; tan[v * 4 + 3] = 32767;
+        for (let h = 0; h < 3; h++) col[v * 4 + h] = Math.min(255, C.getComponent(fr, h) * 255 * shade); col[v * 4 + 3] = 255; for (let h = 0; h < 4; h++) { si[v * 4 + h] = SI.getComponent(fr, h); sw[v * 4 + h] = Math.round(SW.getComponent(fr, h) * 255); } v++; }
+      if (k < M - 1) { const x = v - 2; idx[ii++] = x; idx[ii++] = x + 2; idx[ii++] = x + 1; idx[ii++] = x + 1; idx[ii++] = x + 2; idx[ii++] = x + 3; }
+    }
+  }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); G.setAttribute('tangent', new THREE.BufferAttribute(tan, 4, true)); G.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G.setIndex(new THREE.BufferAttribute(idx, 1));
+  const m = new THREE.SkinnedMesh(G, mesh.material); m.name = 'Lisa_hair_fine'; m.bind(mesh.skeleton, mesh.bindMatrix); m.frustumCulled = false; m.receiveShadow = true; mesh.parent.add(m);
+  // the coarse strands stay only to cast the shadow
+  mesh.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); mesh.castShadow = true; g.setDrawRange(0, Math.floor(S * 0.5) * (R - 1) * 6); return m;
+}
+
 // ---- skirt: position based cloth, resampled into a dense pleated surface ----
 class Skirt {
   constructor(src, root, material, dense) {
@@ -85,7 +114,7 @@ class Skirt {
       const a = j * nu + i; this.lh[a] = D(a, j * nu + (i + 1) % nu); if (j < nv) this.lv[a] = D(a, a + nu);
     }
     // dense render surface
-    const RU = this.RU = dense ? 224 : 160, RV = this.RV = dense ? 48 : 34, g = new THREE.BufferGeometry(), c = (RU + 1) * (RV + 1);
+    const RU = this.RU = dense ? 320 : 240, RV = this.RV = dense ? 64 : 48, g = new THREE.BufferGeometry(), c = (RU + 1) * (RV + 1);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const uv = new Float32Array(c * 2), idx = [];
@@ -209,6 +238,7 @@ export class Lisa {
       if (o.name === 'Lisa_skirt') skirtSrc = o;
       if (o.morphTargetDictionary) for (const k in o.morphTargetDictionary) (this.morphs[k] ||= []).push([o, o.morphTargetDictionary[k]]);
     });
+    growHair(this.model.getObjectByName('Lisa_hair'), dense);
     skirtSrc.visible = false; this.skirt = new Skirt(skirtSrc, this.rest.root, skirtSrc.material, dense); scene.add(this.skirt.mesh);
     const B = this.rest, L = (a, b) => B[a].distanceTo(B[b]);
     this.len = { ua: L('upperarm01_L', 'lowerarm01_L'), la: L('lowerarm01_L', 'wrist_L'), ul: L('upperleg01_L', 'lowerleg01_L'), ll: L('lowerleg01_L', 'foot_L') };

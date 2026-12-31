@@ -8,7 +8,7 @@ patchFog();
 const say = (t, ms = 6500) => { const h = $('hint'); h.textContent = t; h.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => h.style.opacity = 0, ms); };
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('pt').textContent = 'This browser cannot start 3D graphics (WebGL).'; throw e; }
-let dpr = Math.min(devicePixelRatio || 1, hi ? 2 : 1.75); renderer.setPixelRatio(dpr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(renderer.domElement);
+let dpr = Math.min(devicePixelRatio || 1, hi ? 2 : 2.25); renderer.setPixelRatio(dpr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(renderer.domElement);
 const cv = renderer.domElement, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 0.08, 3200);
 
 async function fetchModel() {
@@ -26,7 +26,6 @@ let world, lisa;
 try {
   const buf = await fetchModel(); $('pt').textContent = 'Raising the hills'; await new Promise(r => setTimeout(r, 30));
   world = new World(scene, renderer, { hi }); lisa = await Lisa.load(null, { scene, buffer: buf, ground: world.ground, dense: hi });
-  if (!hi) lisa.model.traverse(o => { if (o.name === 'Lisa_hair') o.geometry.setDrawRange(0, Math.floor(o.geometry.index.count * 0.62 / 156) * 156); });
 } catch (e) { $('pt').textContent = 'She could not be loaded. Reload the page to try again.'; throw e; }
 
 // ---- state
@@ -77,7 +76,12 @@ function step(dt) {
   cam.updateMatrixWorld(); lisa.update(dt, cam.position); world.update(dt, cam, lisa.pos, cam.position.distanceTo(tgt));
 }
 // hold the frame rate: lower the resolution when the device struggles, raise it when there is room
-let slow = 0, fc = 0, ft = 0; function tune(dt) { ft += dt; if (++fc < 50) return; const f = fc / ft; fc = ft = 0; if (f < 33 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.85); renderer.setPixelRatio(dpr); resize(); slow++; } else if (f > 57 && slow < 2 && dpr < Math.min(devicePixelRatio || 1, 2)) { dpr = Math.min(dpr * 1.08, devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); resize(); } }
+let slow = 0, fc = 0, ft = 0, econ = 0; const top = dpr, setR = v => { dpr = v; renderer.setPixelRatio(v); resize(); };
+function tune(dt) {
+  ft += dt; if (++fc < 45) return; const f = fc / ft; fc = ft = 0;
+  if (f < 34) { if (econ < 3) world.economy(++econ); else if (dpr > 1.3) { setR(Math.max(1.3, dpr * 0.87)); slow++; } } // scenery gives way first, her sharpness last
+  else if (f > 56 && slow < 2 && dpr < top) setR(Math.min(top, dpr * 1.08));
+}
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0.016); if (!document.hidden && last && now - last < 500) tune((now - last) / 1000); last = now; step(dt); renderer.render(scene, cam); if (!Q.has('shot')) requestAnimationFrame(frame); }
 window.__app = { lisa, world, orb, step, cam, setPortrait, key, mv, renderer, scene, PORT, say };
 if (Q.has('shot')) { // still frame for checks

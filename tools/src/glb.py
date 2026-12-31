@@ -17,6 +17,12 @@ class GLB:
         if norm:d['normalized']=True
         if mm:d['min']=[float(x) for x in a.min(0)];d['max']=[float(x) for x in a.max(0)]
         s.j['accessors'].append(d);return len(s.j['accessors'])-1
+    def sparse(s,d):
+        i=np.where(np.abs(d).max(1)>2e-6)[0]
+        if len(i)==0: i=np.array([0])
+        v=d[i].astype('f4');lo=np.minimum(v.min(0),0);hi=np.maximum(v.max(0),0)
+        s.j['accessors'].append(dict(componentType=5126,count=len(d),type='VEC3',min=[float(x) for x in lo],max=[float(x) for x in hi],sparse=dict(count=len(i),indices=dict(bufferView=s.view(i.astype('u4').tobytes()),componentType=5125),values=dict(bufferView=s.view(v.tobytes())))))
+        return len(s.j['accessors'])-1
     def tex(s,path):
         by=open(path,'rb').read();mt='image/png' if path.endswith('png') else 'image/jpeg'
         s.j['images'].append(dict(bufferView=s.view(by),mimeType=mt));s.j['textures'].append(dict(source=len(s.j['images'])-1,sampler=0));return len(s.j['textures'])-1
@@ -24,8 +30,8 @@ class GLB:
     def node(s,**k): s.j['nodes'].append(k);return len(s.j['nodes'])-1
     def mesh(s,name,P,T,N=None,uv=None,J=None,W=None,col=None,tan=None,mat=0,morph=None,skin=None,extras=None):
         a={'POSITION':s.acc(P.astype('f4'),'VEC3',mm=True)}
-        if N is not None:a['NORMAL']=s.acc(np.round(np.clip(N,-1,1)*127).astype('i1'),'VEC3',True)
-        if tan is not None:a['TANGENT']=s.acc(np.round(np.clip(np.c_[tan,np.ones(len(tan))],-1,1)*127).astype('i1'),'VEC4',True)
+        if N is not None:a['NORMAL']=s.acc(np.round(np.clip(N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12),-1,1)*32767).astype('i2'),'VEC3',True)
+        if tan is not None:a['TANGENT']=s.acc(np.round(np.clip(np.c_[tan,np.ones(len(tan))],-1,1)*32767).astype('i2'),'VEC4',True)
         if uv is not None:a['TEXCOORD_0']=s.acc(uv.astype('f4'),'VEC2')
         if col is not None:a['COLOR_0']=s.acc(np.round(np.clip(col,0,1)*255).astype('u1'),'VEC4' if col.shape[1]==4 else 'VEC3',True)
         if J is not None:
@@ -34,7 +40,7 @@ class GLB:
         it=T.astype('u2' if len(P)<65535 else 'u4').ravel()
         p=dict(attributes=a,indices=s.acc(it,'SCALAR',target=34963),material=mat);m=dict(name=name,primitives=[p])
         if morph:
-            p['targets']=[{'POSITION':s.acc(d.astype('f4'),'VEC3',mm=True)} for d in morph.values()]
+            p['targets']=[{'POSITION':s.sparse(d)} for d in morph.values()]
             m['weights']=[0]*len(morph);m['extras']={'targetNames':list(morph)}
         s.j['meshes'].append(m);n=dict(name=name,mesh=len(s.j['meshes'])-1)
         if skin is not None:n['skin']=skin

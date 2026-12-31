@@ -1,6 +1,7 @@
 import sys;sys.path.insert(0,'src')
 from mh import *
 import cv2
+from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter as gf
 z=np.load('build/fit.npz');V=np.vstack([z['Vproj'],eyes_fit(z['Vproj'])[0]]);p=z['p'];C=z['C']
 _,vt,f,ft,g=load_obj(D+'3dobjs/base.obj')
@@ -99,11 +100,16 @@ def bake(S=2048):
     alb[...,0]+=nz(1.2)*.55+nz(4)*.5+nz(22)*.8;alb[...,1]+=nz(9)*.55+nz(40)*.7;alb[...,2]+=nz(30)*.6
     # freckle-scale pigment
     fr=nz(2.2);alb[...,0]-=np.clip(fr-2.4,0,2)*2.2
+    # the line where the lips meet
+    cc_=np.load('build/cor.npz');LP=np.array([(V[cc_['ci'][i]]*cc_['cb'][i][:,None]).sum(0) for i in(78,191,80,81,82,13,312,311,310,415,308)]);LP=LP[np.abs(LP[:,1]-np.median(LP[:,1]))<.09];LP=LP[LP[:,2]>np.median(LP[:,2])-.35];hx=np.abs(LP[:,0]);o_=np.argsort(hx);pc=np.polyfit(hx[o_]**2,LP[o_,1],1);xs_=np.linspace(-hx.max()*.97,hx.max()*.97,60);LP=np.c_[xs_,np.polyval(pc,xs_**2),0*xs_]
+    from scipy.interpolate import interp1d
+    LPd=interp1d(np.linspace(0,1,len(LP)),LP,axis=0)(np.linspace(0,1,160));sel=np.where((m&(np.abs(X[...,1]-LP[:,1].mean())<.12)&(np.abs(X[...,0])<.4)&(X[...,2]>C[2]-.3)));dd=np.full((S,S),9.);dd[sel]=cKDTree(LPd*[1,1,.0]).query(X[sel]*[1,1,.0])[0]
+    ln_=np.exp(-(dd/.020)**2)[...,None]*.85;alb=alb*(1-ln_)+np.array([27,17,11.])*ln_
     # scalp: hair colour beyond hairline
     hl=np.load('build/cor.npz');top=(V[hl['ci'][10]]*hl['cb'][10][:,None]).sum(0)
     np.save('build/lm3.npy',np.array([(V[hl['ci'][i]]*hl['cb'][i][:,None]).sum(0) for i in range(478)]))
     ang=np.arctan2(np.abs(X[...,0]),X[...,2]-(C[2]-.95));hy=top[1]+.30-1.05*np.clip(ang/1.2,0,1.6)**2.8
-    sc=1/(1+np.exp(-(y-hy-.04*np.clip(1.5-ang,0,1)+nz(3)*.012)/.028));sc*=(y>C[1]-.9)
+    sc=1/(1+np.exp(-(y-hy-.04*np.clip(1.5-ang,0,1)+nz(3)*.02+nz(9)*.02)/.062));sc*=(y>C[1]-.9)
     np.savez('build/hair_line.npz',top=top)
     dark=np.array([14,9,10.]);alb=alb*(1-sc[...,None]*.93)+dark*sc[...,None]*.93
     # dilate into empties
@@ -119,7 +125,7 @@ def bake(S=2048):
     ht=po*(1-lips)*(1-sc)+lips*ln*.75
     gy,gx=np.gradient(ht);st=.55;nn=np.stack([-gx*st,gy*st,np.ones_like(gx)],-1);nn/=np.linalg.norm(nn,axis=-1,keepdims=True)
     cv2.imwrite('build/skin_n.png',((nn*.5+.5)*255).astype(np.uint8)[...,::-1])
-    ro=.56+nz(3)*.02-lips*.2-blob([4],.22,.09,False)-blob([9],.4,.07,False)+sc*.3
+    ro=.56+nz(3)*.02-lips*.2-blob([4],.22,.09,False)-blob([9],.4,.07,False)+sc*.3+np.clip(ln_[...,0]*1.6,0,1)*.6+np.exp(-(dd/.055)**2)*.3
     oc=np.ones((S,S))
     cv2.imwrite('build/skin_r.png',np.stack([np.zeros((S,S)),np.clip(ro,.2,1)*255,oc*255],-1).astype(np.uint8))
 if __name__=='__main__':

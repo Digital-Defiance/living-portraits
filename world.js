@@ -1,6 +1,6 @@
 // The valley behind her: terrain, river, bridge, village, trees, sky and light, all built in code.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 const { clamp, lerp, smoothstep: ss } = THREE.MathUtils;
 let seed = 11; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 // ---- noise
@@ -72,7 +72,7 @@ export class World {
     const mk = (pos, nrm, uvp, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPath', new THREE.BufferAttribute(uvp, 1)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     const pos = new Float32Array(n1 * n1 * 3), idx = []; for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) { const k = j * n1 + i; pos[k * 3] = i * S - HALF; pos[k * 3 + 1] = this.H[k]; pos[k * 3 + 2] = j * S - HALF; if (i < N && j < N) idx.push(k, k + n1, k + 1, k + 1, k + n1, k + n1 + 1); }
     const near = mk(pos, 0, P, idx);
-    const M = this.hi ? 230 : 170, R = 900, m1 = M + 1, fp = new Float32Array(m1 * m1 * 3), fa = new Float32Array(m1 * m1).fill(99), fi = [], w = u => Math.sign(u) * (0.52 * Math.abs(u) + 0.48 * u * u) * R;
+    const M = this.hi ? 280 : 230, R = 900, m1 = M + 1, fp = new Float32Array(m1 * m1 * 3), fa = new Float32Array(m1 * m1).fill(99), fi = [], w = u => Math.sign(u) * (0.52 * Math.abs(u) + 0.48 * u * u) * R;
     for (let j = 0; j < m1; j++) for (let i = 0; i < m1; i++) { const k = j * m1 + i, x = w(i / M * 2 - 1), z = w(j / M * 2 - 1); let h = rawHeight(x, z); const ins = Math.min(HALF - Math.abs(x), HALF - Math.abs(z)); if (ins > 0) h -= Math.min(6, 0.3 + ins * 0.7); fp[k * 3] = x; fp[k * 3 + 1] = h; fp[k * 3 + 2] = z; }
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = j * m1 + i, x = fp[k * 3], z = fp[k * 3 + 2]; if (Math.max(Math.abs(x), Math.abs(z), Math.abs(fp[(k + 1) * 3]), Math.abs(fp[(k + m1) * 3 + 2])) < HALF - 16) continue; fi.push(k, k + m1, k + 1, k + 1, k + m1, k + m1 + 1); }
     const far = mk(fp, 0, fa, fi);
@@ -166,7 +166,7 @@ export class World {
     this.m = { stone: M('stone', [1.75, 1.62, 1.40], 0.45), plaster: M('plaster', [2.1, 2.15, 2.0], 0.3), ochre: M('plaster', [1.9, 1.7, 1.3], 0.3), roof: M('roof', [0.95, 1.05, 0.98], 0.5), floor: M('floor', [1.5, 2.3, 2.5], 0.45, 0.62), wood: new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.8 }), dark: new THREE.MeshStandardMaterial({ color: 0x0c0906, roughness: 1 }), sand: M('plaster', [1.95, 2.15, 2.3], 0.5) }; this.bag = {}; this.V = new THREE.Vector3();
   }
   put(mat, g, x, y, z, ry = 0, off = [0, 0, 0]) { // uv in metres, then move into place
-    if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), s = this.m[mat].userData.s || 1;
+    g = toCreasedNormals(g, 0.62); const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), s = this.m[mat].userData.s || 1;
     for (let i = 0; i < p.count; i++) { const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), nz = Math.abs(n.getZ(i)); let u, v; if (ny > 0.75) { u = p.getX(i); v = p.getZ(i); } else if (nx > nz) { u = p.getZ(i); v = p.getY(i) / Math.max(0.3, 1); } else { u = p.getX(i); v = p.getY(i); } uv[i * 2] = u * s; uv[i * 2 + 1] = v * s; }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.translate(...off); g.rotateY(ry); g.translate(x, y, z); (this.bag[mat] ||= []).push(g);
   }
@@ -181,7 +181,7 @@ export class World {
     for (const s of [-1, 1]) { this.put('sand', B(0.34, 0.72, 15), 9.0 * s, T + 0.36, 3.3); this.put('sand', B(0.5, 0.1, 15), 9.0 * s, T + 0.77, 3.3); this.boxes.push({ x: 9 * s, z: 3.3, w: 0.5, d: 15.4, r: 0, top: 99 }); }
     // loggia columns stand on the parapet, as at the edges of the panel
     const prof = [[0.27, 0], [0.27, 0.07], [0.23, 0.10], [0.25, 0.17], [0.20, 0.22], [0.185, 0.27], [0.19, 1.0], [0.165, 2.55], [0.185, 2.60], [0.165, 2.64], [0.20, 2.74], [0.27, 2.84], [0.27, 2.94]].map(a => new THREE.Vector2(...a));
-    const xs = [-8.65, -4.75, -1.6, 1.6, 4.75, 8.65]; for (const x of xs) this.put('sand', new THREE.LatheGeometry(prof, 28), x, T + 0.82, -4.3);
+    const xs = [-8.65, -4.75, -1.6, 1.6, 4.75, 8.65]; for (const x of xs) this.put('sand', new THREE.LatheGeometry(prof, 56), x, T + 0.82, -4.3);
     for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1], w = b - a, r = w / 2 - 0.2, sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(-w / 2, r + 0.65); sh.lineTo(w / 2, r + 0.65); sh.lineTo(w / 2, 0); sh.lineTo(r, 0); sh.absarc(0, 0, r, 0, Math.PI, false); sh.lineTo(-w / 2, 0); this.put('plaster', new THREE.ExtrudeGeometry(sh, { depth: 0.42, bevelEnabled: false, curveSegments: 20 }), (a + b) / 2, T + 3.76, -4.51); }
     this.put('sand', B(18.2, 0.18, 0.62), 0, T + 6.35, -4.3);
     // palazzo behind
@@ -246,9 +246,12 @@ export class World {
     const wind = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.1; reflectedLight.indirectSpecular *= 0.08;'); sh.uniforms.uTime = ATM.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 ip = instanceMatrix[3].xyz; float ws = sin( uTime * 1.3 + ip.x * 0.7 + ip.z * 0.4 + position.y * 0.5 ) * 0.012 * position.y; transformed.x += ws + sin( uTime * 4.0 + position.x * 9.0 + position.y * 7.0 ) * 0.014; transformed.z += ws * 0.6;'); }; return m; };
     const O = new THREE.Object3D(), C = new THREE.Color();
     for (const k in kinds) {
-      if (!spots[k].length) continue; const [leaf, tr] = kinds[k](), n = spots[k].length, t = this.leafTex(k), lm = wind(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 })), bark = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 1 });
-      const A = new THREE.InstancedMesh(leaf, lm, n), B = new THREE.InstancedMesh(tr, bark, n); spots[k].forEach(([x, y, z, s], i) => { O.position.set(x, y, z); O.rotation.set(0, rnd() * 6.28, 0); O.scale.set(s * (0.9 + rnd() * .2), s * (0.9 + rnd() * .25), s * (0.9 + rnd() * .2)); O.updateMatrix(); A.setMatrixAt(i, O.matrix); B.setMatrixAt(i, O.matrix); A.setColorAt(i, C.setHSL(0.15 + rnd() * .07, 0.25, (k === 'far' ? 0.42 : 0.66) + rnd() * .2)); });
-      A.castShadow = B.castShadow = k !== 'far'; A.receiveShadow = true; A.frustumCulled = B.frustumCulled = false; this.scene.add(A, B);
+      if (!spots[k].length) continue; const [leaf, tr] = kinds[k](), t = this.leafTex(k), lm = wind(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 })), bark = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 1 });
+      const cells = new Map(); for (const p of spots[k]) { const c = Math.floor(p[0] / 60) + ',' + Math.floor(p[2] / 60); cells.has(c) ? cells.get(c).push(p) : cells.set(c, [p]); }
+      for (const L of cells.values()) {
+        const A = new THREE.InstancedMesh(leaf, lm, L.length), B = new THREE.InstancedMesh(tr, bark, L.length); L.forEach(([x, y, z, s], i) => { O.position.set(x, y, z); O.rotation.set(0, rnd() * 6.28, 0); O.scale.set(s * (0.9 + rnd() * .2), s * (0.9 + rnd() * .25), s * (0.9 + rnd() * .2)); O.updateMatrix(); A.setMatrixAt(i, O.matrix); B.setMatrixAt(i, O.matrix); A.setColorAt(i, C.setHSL(0.15 + rnd() * .07, 0.25, (k === 'far' ? 0.42 : 0.66) + rnd() * .2)); });
+        A.castShadow = B.castShadow = k !== 'far'; A.receiveShadow = true; this.scene.add(A, B);
+      }
     }
   }
   grass() {
@@ -274,8 +277,10 @@ export class World {
         vGc = mix( vec3( 0.050, 0.060, 0.016 ), mix( vec3( 0.21, 0.215, 0.055 ), vec3( 0.36, 0.29, 0.10 ), smoothstep( 0.55, 1.0, aO.z * 0.6 + patchy * 0.5 ) ), y );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGc;').replace('#include <map_fragment>', 'diffuseColor.rgb = vGc;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;');
     };
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh); this.gm = mesh;
   }
+  // three steps of thrift for slow devices; Lisa herself is never simplified
+  economy(k) { this.gm.geometry.instanceCount = [0, 6500, 3500, 1800][k]; if (k === 2) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } if (k === 3) this.scene.traverse(o => { if (o.isInstancedMesh) o.castShadow = false; }); }
   rocks() {
     const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = this.V.fromBufferAttribute(p, i), k = 0.72 + 0.32 * noise(v.x * 1.6 + 3, v.y * 1.6 + v.z * 1.3) + 0.12 * noise(v.x * 5, v.z * 5 + v.y * 4); p.setXYZ(i, v.x * k * 1.2, v.y * k * 0.75, v.z * k); } g.computeVertexNormals();
     const uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * .5 + p.getY(i) * .4, p.getZ(i) * .5 + p.getY(i) * .5); const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ ...tex('rock'), color: 0xcdb890, roughness: 0.95 }), 150), O = new THREE.Object3D(); let k = 0;

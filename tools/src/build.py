@@ -71,11 +71,11 @@ ibm=np.tile(np.eye(4),(len(order),1,1));ibm[:,3,:3]=-JP
 G.j['skins'].append(dict(joints=JN,inverseBindMatrices=G.acc(ibm.reshape(-1,16).astype('f4'),'MAT4',target=None),skeleton=JN[0]))
 for n in G.j['nodes']:
     if n.get('children')==[]: del n['children']
-def J(p,img,q=92): cv2.imwrite(p,img,[cv2.IMWRITE_JPEG_QUALITY,q]);return G.tex(p)
+def J(p,img,q=92): cv2.imwrite(p,img,[cv2.IMWRITE_JPEG_QUALITY,q,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]);return G.tex(p)
 rd=lambda n:cv2.imread('build/'+n+'.png')
 # ---------- materials
 tS=J('build/t_skin.jpg',rd('skin'),93);tN=J('build/t_skin_n.jpg',rd('skin_n'),90);tR=J('build/t_skin_r.jpg',cv2.resize(rd('skin_r'),(1024,1024)),88)
-mSkin=G.mat(name='skin',pbrMetallicRoughness=dict(baseColorTexture=dict(index=tS),metallicRoughnessTexture=dict(index=tR),metallicFactor=0,roughnessFactor=1,baseColorFactor=[.93,.85,.74,1]),normalTexture=dict(index=tN,scale=.55))
+mSkin=G.mat(name='skin',pbrMetallicRoughness=dict(baseColorTexture=dict(index=tS),metallicRoughnessTexture=dict(index=tR),metallicFactor=0,roughnessFactor=1,baseColorFactor=[.93,.85,.74,1]),normalTexture=dict(index=tN,scale=.8))
 mHand=G.mat(name='hands',pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.55))
 nz=lambda S,s:(lambda q:(q-q.mean())/q.std())(gf(rng.standard_normal((S,S)),s,mode='wrap'))
 def nrm(h,st):
@@ -101,7 +101,7 @@ tB=J('build/t_bodice.jpg',np.clip(band,0,255).astype(np.uint8),92)
 mBod=G.mat(name='bodice',pbrMetallicRoughness=dict(baseColorTexture=dict(index=tB),metallicFactor=0,roughnessFactor=.78),normalTexture=dict(index=tG,scale=.8),doubleSided=True)
 mGown=G.mat(name='gown',pbrMetallicRoughness=dict(baseColorFactor=[.034,.031,.018,1],metallicFactor=0,roughnessFactor=.8),normalTexture=dict(index=tG,scale=.5),doubleSided=True)
 mSat=G.mat(name='satin',pbrMetallicRoughness=dict(baseColorFactor=[.36,.165,.035,1],metallicFactor=0,roughnessFactor=.42),normalTexture=dict(index=tW,scale=1),doubleSided=True)
-mShawl=G.mat(name='shawl',pbrMetallicRoughness=dict(baseColorFactor=[.085,.075,.04,1],metallicFactor=0,roughnessFactor=.6),normalTexture=dict(index=tG,scale=1),doubleSided=True)
+mShawl=G.mat(name='shawl',pbrMetallicRoughness=dict(baseColorFactor=[.085,.075,.04,1],metallicFactor=0,roughnessFactor=.7),normalTexture=dict(index=tG,scale=.4),doubleSided=True)
 mVeil=G.mat(name='veil',pbrMetallicRoughness=dict(baseColorFactor=[.03,.017,.008,.16],metallicFactor=0,roughnessFactor=.6),alphaMode='BLEND',doubleSided=True)
 mHair=G.mat(name='hair',pbrMetallicRoughness=dict(baseColorFactor=[.15,.055,.024,1],metallicFactor=0,roughnessFactor=.45),doubleSided=True)
 mCap=G.mat(name='haircap',pbrMetallicRoughness=dict(baseColorFactor=[.018,.008,.004,1],metallicFactor=0,roughnessFactor=.8),doubleSided=True)
@@ -128,7 +128,7 @@ for q,_ in F:
     u=uvv[q].copy()
     if np.ptp(u[:,0])>.5: u[u[:,0]<.5,0]+=1
     luv.append(u)
-P0=V[ids];v,q,u,SS=subdiv(P0,Q,luv,1,[P0+d[ids] for d in shp.values()])
+P0=V[ids];v,q,u,SS=subdiv(P0,Q,luv,2,[P0+d[ids] for d in shp.values()])
 vi,uu,T=split_uv(v,q,u);n=vnormals(v,np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]))
 JJ,WW=wn(v);
 G.mesh('Lisa_skin',W2(v[vi]),T,n[vi],np.c_[uu[:,0],1-uu[:,1]],JJ[vi],WW[vi],mat=mSkin,skin=0,morph={k:((s-v)*SC)[vi] for k,s in zip(shp,SS)});print('skin',len(vi),len(T))
@@ -279,7 +279,7 @@ for k in range(K):
     fallv=np.c_[np.clip(tgx-X[:,0],-.5,.5)*.45,-np.ones(N),np.clip(tz-X[:,2],-.8,.8)*.42]
     d=head*onhead+fallv*(1-onhead);dr=.55*dr+.45*d if k else d
     d=dr/np.linalg.norm(dr,axis=1,keepdims=True);X=X+d*ds[:,None]
-    low_=np.clip((C2[1]+.75-X[:,1])/.6,0,1);off=np.where(onhead[:,0]>.02,.04+.13*layer*np.clip(k/5,0,1)+low_*(.07+.10*layer),.12+.17*layer+.26*((side>0)&(frontness>.12))*np.clip((clav[1]+.5-X[:,1])/.5,0,1));X,n,h=push(X,off)
+    low_=np.clip((C2[1]+.75-X[:,1])/.6,0,1);off=np.where(onhead[:,0]>.02,.04+.13*layer*np.clip(k/5,0,1)+low_*(.07+.10*layer),.12+.17*layer+.36*((side>0)&(frontness>.12))*np.clip((clav[1]+.5-X[:,1])/.5,0,1));X,n,h=push(X,off)
     pth.append(X.copy());nr.append(n)
 Pth=np.stack(pth,1);Nr=np.stack(nr,1)       # N,K+1,3
 for _ in range(3): Pth[:,1:-1]=.5*Pth[:,1:-1]+.25*(Pth[:,2:]+Pth[:,:-2])
@@ -319,7 +319,7 @@ col8=col.copy();G.mesh('Lisa_hair',W2(P),T,n,None,JJ,WW,col=col8[:,:4],tan=tg,ma
 # under-cap
 st=st[np.array([ (V[t][:,1]-hairline(V[t])).min()>.09 for t in st])];cu=np.unique(st);mp=np.zeros(len(V),int);mp[cu]=np.arange(len(cu));cp=V[cu]+BN[cu]*.035;JJ,WW=wn(cp);G.mesh('Lisa_haircap',W2(cp),mp[st],BN[cu],None,JJ,WW,mat=mCap,skin=0)
 # ---------- veil: envelope of hair
-HP=W3.reshape(-1,3);HP=HP[HP[:,1]>C2[1]-2.6];rows=[];nu,nv=56,34
+HP=W3.reshape(-1,3);HP=HP[HP[:,1]>C2[1]-2.6];rows=[];nu,nv=112,68
 def env(o,d,wid=.16):
     r=HP-o;a=r@d;pr=np.linalg.norm(r-a[:,None]*d,axis=1);m=(pr<wid)&(a>0);return np.percentile(a[m],97) if m.sum()>3 else 0
 o0=np.array([0,C2[1]+.25,hz-.05]);g_=np.zeros((nv+1,nu+1,3))
@@ -328,9 +328,9 @@ for j in range(nv+1):
     for i in range(nu+1):
         a=(i/nu-.5)*2;f_=np.pi+a*(np.pi-np.radians(fm));d=np.array([np.cos(e)*np.sin(f_),np.sin(e),np.cos(e)*np.cos(f_)]);g_[j,i,0]=env(o0,d);rows.append(d)
 R=g_[...,0];R[R<.6]=np.nan
-for _ in range(8):
+for _ in range(18):
     q=np.pad(R,1,mode='edge');nb=np.nanmean([q[:-2,1:-1],q[2:,1:-1],q[1:-1,:-2],q[1:-1,2:]],0);R=np.where(np.isnan(R),nb,R)
-R=np.nan_to_num(R,nan=1.2);R=np.minimum(gf(R,1.8,mode='nearest')+.05,3.1);P=o0+np.array(rows)*R.reshape(-1,1)
+R=np.nan_to_num(R,nan=1.2);R=np.minimum(gf(R,3.6,mode='nearest')+.05,3.1);P=o0+np.array(rows)*R.reshape(-1,1)
 idx=np.arange((nv+1)*(nu+1)).reshape(nv+1,nu+1);T=np.vstack([np.c_[idx[:-1,:-1].ravel(),idx[1:,:-1].ravel(),idx[1:,1:].ravel()],np.c_[idx[:-1,:-1].ravel(),idx[1:,1:].ravel(),idx[:-1,1:].ravel()]])
 n=vnormals(P,T);n*=np.sign(((P-o0)*n).sum(1).mean());wh=np.clip((P[:,1]-(C2[1]-1.9))/1.25,0,1);JJ=np.tile([JI['head'],JI['spine01'],0,0],(len(P),1));WW=np.c_[wh,1-wh,0*wh,0*wh];uv=np.array([[i/nu,j/nv] for j in range(nv+1) for i in range(nu+1)])
 G.mesh('Lisa_veil',W2(P),T,n,uv,JJ,WW,mat=mVeil,skin=0)
@@ -338,7 +338,7 @@ G.mesh('Lisa_veil',W2(P),T,n,uv,JJ,WW,mat=mVeil,skin=0)
 def surf(X,off):
     X,_,_=push(X,off);return X
 cp=np.array([[1.0,waist+.9,-1.5],[1.45,sh[1]-.7,-1.3],[1.45,sh[1]+.35,-.6],[1.42,sh[1]+.62,.05],[1.2,sh[1]+.1,.75],[.75,sh[1]-.85,1.25],[.05,sh[1]-1.9,1.55],[-.75,waist+.75,1.45],[-1.35,waist+.1,1.0]])
-cs=CubicSpline(np.linspace(0,1,len(cp)),cp);nu,nv=80,22;P=[]
+cs=CubicSpline(np.linspace(0,1,len(cp)),cp);nu,nv=220,60;P=[]
 btree=cKDTree(bodP)
 for i in range(nu+1):
     t_=i/nu;c=cs(t_);tn=cs(t_,1);tn/=np.linalg.norm(tn);_,ii=bt.query(c,k=6);nn=BN[bv[ii]].mean(0);nn/=np.linalg.norm(nn);b=np.cross(tn,nn);b/=np.linalg.norm(b);wd_=.50+.22*np.sin(np.pi*t_)
@@ -347,12 +347,14 @@ for i in range(nu+1):
 P=np.array(P);
 _,ii=btree.query(P,k=5);bp=bodP[ii].mean(1);bnn=bodN[ii].mean(1);bnn/=np.linalg.norm(bnn,axis=1,keepdims=True);P2,n,h=push(P,.0);hh=((P-bp)*bnn).sum(1);P=P-bnn*hh[:,None]
 s_=np.tile(np.arange(nv+1)/nv*2-1,nu+1);t_=np.repeat(np.arange(nu+1)/nu,nv+1)
-P,_,_=push(P,.12);fo=np.abs(np.sin(s_*7.5+1.6*np.sin(t_*7)+.9*np.sin(t_*13+s_*2)))**.8*.13+.10*np.sqrt(np.clip(1-s_**2,0,1))+.035
+P,_,_=push(P,.12);fo=(.5+.5*np.sin(s_*15+3.0*np.sin(t_*6)+1.2*np.sin(t_*11+s_*2)))**1.3*.13+(.5+.5*np.sin(s_*31+4*np.sin(t_*5+1)+s_*3))*.022+.10*np.sqrt(np.clip(1-s_**2,0,1))+.035;tap_=np.clip((1-np.abs(s_))/.16,0,1)*np.clip(np.minimum(t_,1-t_)/.05,0,1);tap_=tap_*tap_*(3-2*tap_);fo=fo*.62*tap_-.03*(1-tap_)
 idx=np.arange((nu+1)*(nv+1)).reshape(nu+1,nv+1);T=np.vstack([np.c_[idx[:-1,:-1].ravel(),idx[1:,:-1].ravel(),idx[1:,1:].ravel()],np.c_[idx[:-1,:-1].ravel(),idx[1:,1:].ravel(),idx[:-1,1:].ravel()]])
 Ag=adj(T,len(P))
-for _ in range(10): P+=(Ag@P-P)*.5
+for _ in range(70): P+=(Ag@P-P)*.5
 _,ii=btree.query(P,k=4);bp=bodP[ii].mean(1);bnn=bodN[ii].mean(1);bnn/=np.linalg.norm(bnn,axis=1,keepdims=True);P+=bnn*np.clip(.05-((P-bp)*bnn).sum(1),0,1)[:,None]
-P+=bnn*fo[:,None];n=vnormals(P,T);n*=np.sign((n*bnn).sum(1).mean());JJ,WW=wn(P,6)
+P+=bnn*fo[:,None]
+for _ in range(14): P+=(Ag@P-P)*.5
+n=vnormals(P,T);n*=np.sign((n*bnn).sum(1).mean());JJ,WW=wn(P,6)
 if ((vnormals(P,T)*n).sum(1).mean()<0): T=T[:,::-1]
 G.mesh('Lisa_shawl',W2(P),T,n,np.c_[s_*.2,t_*2],JJ,WW,mat=mShawl,skin=0)
 # ---------- lashes
@@ -387,7 +389,7 @@ q_=np.clip(rr_/ir,0,1)
 iris=np.array([.105,.043,.016])*(.45+.95*fib[...,None])*(1-.45*q_[...,None]**3)+np.array([.10,.05,.012])*np.exp(-((q_-.42)/.13)**2)[...,None]*(.5+.8*vn(70,4))[...,None]
 limb=np.clip((q_-.80)/.2,0,1)[...,None];iris=iris*(1-.85*limb)
 pup=1/(1+np.exp((q_-.36-.02*vn(40,6))/.018));iris*=(1-pup)[...,None]
-scl=np.array([.62,.57,.53])*(1-.13*np.clip((rr_-.5)*2,0,1)[...,None]);vein=np.clip(np.abs(gf(rng.standard_normal((E_,E_)),7)*30)*-1+.12,0,1)*np.clip((rr_-.62)*3,0,1);scl=scl-vein[...,None]*np.array([.1,.6,.6]);scl=scl*np.array([1,.975,.95])
+scl=np.array([.52,.475,.44])*(1-.13*np.clip((rr_-.5)*2,0,1)[...,None]);vein=np.clip(np.abs(gf(rng.standard_normal((E_,E_)),7)*30)*-1+.12,0,1)*np.clip((rr_-.62)*3,0,1);scl=scl-vein[...,None]*np.array([.1,.6,.6]);scl=scl*np.array([1,.975,.95])
 w_=1/(1+np.exp((rr_-ir)/.012));et=scl*(1-w_[...,None])+iris*w_[...,None]
 et*=(1-.55*np.clip((ey-.12)/.45,0,1)**1.2)[...,None]*(1-.2*np.clip((-ey-.3)/.4,0,1))[...,None]
 et=np.where(et<=.0031308,et*12.92,1.055*np.clip(et,1e-6,1)**(1/2.4)-.055)
