@@ -7,7 +7,7 @@ export async function run(cfg) {
 const NM = cfg.name, she = cfg.pron || 'her';
 document.body.insertAdjacentHTML('afterbegin', `<div id="vig"></div><img id="paint" src="painting.jpg" alt="${cfg.alt}"><a id="home" href="../">Gallery</a><div id="hint" role="status"></div>
 <label id="mix">Living <input id="mixr" type="range" min="0" max="100" value="0" aria-label="Fade between the living figure and the painting"> Painted</label><div id="stick" aria-hidden="true"><i></i></div>
-<div id="bar"><button id="bP" aria-pressed="false">Portrait</button><button id="bS" aria-pressed="false">Smile</button><button id="bC">${cfg.bow || 'Curtsy'}</button><button id="bT">Dusk</button></div>`);
+<div id="bar"><button id="bP" aria-pressed="false">Portrait</button><button id="bS" aria-pressed="false">Smile</button><button id="bC">${cfg.bow || 'Curtsy'}</button><button id="bT">${cfg.hours?.dusk || 'Dusk'}</button></div>`);
 const $ = id => document.getElementById(id), { clamp, damp, lerp } = THREE.MathUtils, Q = new URLSearchParams(location.search);
 const touch = matchMedia('(pointer:coarse)').matches, hi = Q.has('hi') ? Q.get('hi') !== '0' : !touch;
 patchFog();
@@ -49,7 +49,7 @@ $('mixr').oninput = e => $('paint').style.opacity = e.target.value / 100;
 $('bP').onclick = () => setPortrait(!portrait);
 $('bS').onclick = () => { const on = $('bS').getAttribute('aria-pressed') !== 'true'; $('bS').setAttribute('aria-pressed', on); lisa.smileT = on ? (cfg.smile ?? 0.62) : lisa.smile0; };
 const curtsy = () => { if (!lisa.curtsy && lisa.speed < 0.2) lisa.curtsy = 0.001; }; $('bC').onclick = curtsy;
-const times = ['golden', 'dusk', 'morning'], names = { golden: 'Afternoon', dusk: 'Dusk', morning: 'Morning' }; $('bT').onclick = () => { const i = (times.indexOf(world.time) + 1) % 3; world.setTime(times[i]); $('bT').textContent = names[times[(i + 1) % 3]]; };
+const times = ['golden', 'dusk', 'morning'], names = { golden: 'Afternoon', dusk: 'Dusk', morning: 'Morning', ...cfg.hours }; $('bT').onclick = () => { const i = (times.indexOf(world.time) + 1) % 3; world.setTime(times[i]); $('bT').textContent = names[times[(i + 1) % 3]]; };
 
 // ---- input
 addEventListener('keydown', e => { key[e.code] = 1; if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'INPUT') e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyP') setPortrait(!portrait); if (e.code === 'KeyC') curtsy(); if (e.code === 'KeyE') $('bS').click(); if (e.code === 'KeyT') $('bT').click(); });

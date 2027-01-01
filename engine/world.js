@@ -11,14 +11,15 @@ export function noise(x, y) {
   return lerp(lerp(g(X, Y, fx, fy), g(X + 1, Y, fx - 1, fy), u), lerp(g(X, Y + 1, fx, fy - 1), g(X + 1, Y + 1, fx - 1, fy - 1), u), v) * 1.5;
 }
 export const fbm = (x, y, o = 4) => { let a = 0, s = 1, n = 0; for (let i = 0; i < o; i++) { a += s * noise(x, y); n += s; s *= 0.5; x = x * 2.03 + 17; y = y * 2.03 + 9; } return a / n; };
-const ridge = (x, y, o = 5) => { let a = 0, s = 1, n = 0, p = 1; for (let i = 0; i < o; i++) { let r = 1 - Math.abs(noise(x, y)); r *= r; a += s * r * p; p = clamp(r * 1.6, 0, 1); n += s; s *= 0.52; x = x * 2.1 + 5; y = y * 2.1 + 3; } return a / n; };
+export const ridge = (x, y, o = 5) => { let a = 0, s = 1, n = 0, p = 1; for (let i = 0; i < o; i++) { let r = 1 - Math.abs(noise(x, y)); r *= r; a += s * r * p; p = clamp(r * 1.6, 0, 1); n += s; s *= 0.52; x = x * 2.1 + 5; y = y * 2.1 + 3; } return a / n; };
 // ---- layout
 export const TERRACE = 16, HALF = 160;
 const BR = { x: 30, z0: -70, z1: -94, w: 2.1 };
-const v2 = a => new THREE.CatmullRomCurve3(a.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+export const v2 = a => new THREE.CatmullRomCurve3(a.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 const PATH = v2([[-6.7, -4.2], [-7, -9], [-14, -15], [-29, -15], [-40, -23], [-36, -34], [-20, -37], [-8, -42], [-12, -52], [-26, -57], [-24, -64], [-6, -60], [14, -58], [28, -63], [30, -72], [30, -92], [33, -102], [46, -112], [44, -126], [26, -131], [4, -122], [-22, -112], [-46, -122], [-60, -138]]).getSpacedPoints(520);
 const RIVER = v2([[190, -40], [120, -62], [70, -76], [30, -82], [-14, -84], [-50, -92], [-90, -112], [-150, -150], [-230, -190]]).getSpacedPoints(420);
-function nearest(L, x, z) { let b = 1e9, k = 0; for (let i = 0; i < L.length; i += 6) { const d = (L[i].x - x) ** 2 + (L[i].z - z) ** 2; if (d < b) { b = d; k = i; } } for (let i = Math.max(0, k - 6); i < Math.min(L.length, k + 7); i++) { const d = (L[i].x - x) ** 2 + (L[i].z - z) ** 2; if (d < b) { b = d; k = i; } } return [Math.sqrt(b), k]; }
+export const HALFW = HALF;
+export function nearest(L, x, z) { let b = 1e9, k = 0; for (let i = 0; i < L.length; i += 6) { const d = (L[i].x - x) ** 2 + (L[i].z - z) ** 2; if (d < b) { b = d; k = i; } } for (let i = Math.max(0, k - 6); i < Math.min(L.length, k + 7); i++) { const d = (L[i].x - x) ** 2 + (L[i].z - z) ** 2; if (d < b) { b = d; k = i; } } return [Math.sqrt(b), k]; }
 function base(x, z) {
   const hillR = Math.hypot(x * 0.8, (z - 12) * (z > 12 ? 0.45 : 1.02));
   let h = 3.2 + fbm(x * 0.016, z * 0.016, 4) * 5 + 15.6 * (1 - ss(hillR, 15, 62)) ** 1.3;
@@ -70,14 +71,15 @@ export class World {
     this.terrain(); this.water(); this.light(); this.mats(); this.terrace(); this.bridge(); this.village(); this.trees(); this.grass(); this.rocks(); this.birds();
     this.setTime('golden');
   }
+  raw(x, z, out) { return rawHeight(x, z, out); }
   terrain() {
     const N = this.N = 256, S = HALF * 2 / N, n1 = N + 1; this.S = S; this.H = new Float32Array(n1 * n1); const P = this.P = new Float32Array(n1 * n1), out = [0, 0];
-    for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) { const k = j * n1 + i; this.H[k] = rawHeight(i * S - HALF, j * S - HALF, out); P[k] = out[0]; }
+    for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) { const k = j * n1 + i; this.H[k] = this.raw(i * S - HALF, j * S - HALF, out); P[k] = out[0]; }
     const mk = (pos, nrm, uvp, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPath', new THREE.BufferAttribute(uvp, 1)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     const pos = new Float32Array(n1 * n1 * 3), idx = []; for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) { const k = j * n1 + i; pos[k * 3] = i * S - HALF; pos[k * 3 + 1] = this.H[k]; pos[k * 3 + 2] = j * S - HALF; if (i < N && j < N) idx.push(k, k + n1, k + 1, k + 1, k + n1, k + n1 + 1); }
     const near = mk(pos, 0, P, idx);
     const M = this.hi ? 280 : 230, R = 900, m1 = M + 1, fp = new Float32Array(m1 * m1 * 3), fa = new Float32Array(m1 * m1).fill(99), fi = [], w = u => Math.sign(u) * (0.52 * Math.abs(u) + 0.48 * u * u) * R;
-    for (let j = 0; j < m1; j++) for (let i = 0; i < m1; i++) { const k = j * m1 + i, x = w(i / M * 2 - 1), z = w(j / M * 2 - 1); let h = rawHeight(x, z); const ins = Math.min(HALF - Math.abs(x), HALF - Math.abs(z)); if (ins > 0) h -= Math.min(6, 0.3 + ins * 0.7); fp[k * 3] = x; fp[k * 3 + 1] = h; fp[k * 3 + 2] = z; }
+    for (let j = 0; j < m1; j++) for (let i = 0; i < m1; i++) { const k = j * m1 + i, x = w(i / M * 2 - 1), z = w(j / M * 2 - 1); let h = this.raw(x, z); const ins = Math.min(HALF - Math.abs(x), HALF - Math.abs(z)); if (ins > 0) h -= Math.min(6, 0.3 + ins * 0.7); fp[k * 3] = x; fp[k * 3 + 1] = h; fp[k * 3 + 2] = z; }
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = j * m1 + i, x = fp[k * 3], z = fp[k * 3 + 2]; if (Math.max(Math.abs(x), Math.abs(z), Math.abs(fp[(k + 1) * 3]), Math.abs(fp[(k + m1) * 3 + 2])) < HALF - 16) continue; fi.push(k, k + m1, k + 1, k + 1, k + m1, k + m1 + 1); }
     const far = mk(fp, 0, fa, fi);
     const g = tex('grass'), d = tex('dirt'), r = tex('rock'), mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
@@ -99,7 +101,7 @@ export class World {
         vec3 D = texture2D( tD, vW.xz * 0.28 ).rgb * vec3( 1.15, 0.92, 0.66 );
         vec3 an = abs( normalize( vWN ) ); vec3 Rk = ( texture2D( tR, vec2( vW.y * 0.022, vW.z * 0.04 ) + n1 ).rgb * an.x + texture2D( tR, vec2( vW.y * 0.022, vW.x * 0.04 ) + n1 ).rgb * an.z + texture2D( tR, vW.xz * 0.055 ).rgb * an.y ) / ( an.x + an.y + an.z );
         Rk *= vec3( 0.95, 0.84, 0.62 );
-        vec3 C = mix( G, D, wD ); C = mix( C, Rk, wR * ( 1.0 - wD ) ); diffuseColor.rgb = C;`)
+        vec3 C = mix( G, D, wD ); C = mix( C, Rk, wR * ( 1.0 - wD ) ); ${this.groundGlsl || ''} diffuseColor.rgb = C;`)
         .replace('#include <normal_fragment_maps>', `
         vec3 tn = mix( texture2D( nG, vW.xz * 0.33 ).xyz, texture2D( nD, vW.xz * 0.28 ).xyz, wD ); tn = mix( tn, texture2D( nR, vW.xz * 0.055 + vW.y * 0.04 ).xyz, wR * ( 1.0 - wD ) ) * 2.0 - 1.0;
         float nf = 1.0 / ( 1.0 + dist * 0.012 ); vec3 wn = normalize( vWN + vec3( tn.x, 0.0, -tn.y ) * ( 0.75 + wR * 0.6 ) * nf ); normal = normalize( ( viewMatrix * vec4( wn, 0.0 ) ).xyz );`);
@@ -139,17 +141,22 @@ export class World {
   light() {
     const s = this.sun = new THREE.DirectionalLight(0xffffff, 3); s.castShadow = true; const q = this.hi ? 2048 : 1536; s.shadow.mapSize.set(q, q); s.shadow.bias = -0.0003; s.shadow.normalBias = 0.012; this.scene.add(s, s.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x554422, 0.55); this.scene.add(this.hemi);
-    const U = this.skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, uTime: ATM.uTime, cl: { value: 1 } };
+    const U = this.skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, uTime: ATM.uTime, cl: { value: 1 }, star: { value: 0 } };
     const sky = this.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 top, mid, hor, sunC, sunD; uniform float uTime, cl;
+      fragmentShader: `varying vec3 d; uniform vec3 top, mid, hor, sunC, sunD; uniform float uTime, cl, star;
         float h2( vec2 p ){ p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
         float vn( vec2 p ){ vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + vec2( 1, 1 ) ), f.x ), f.y ); }
         float fb( vec2 p ){ float a = 0.0, s = 0.5; for ( int i = 0; i < 5; i ++ ) { a += s * vn( p ); p = p * 2.07 + 3.1; s *= 0.5; } return a; }
         void main(){ vec3 n = normalize( d ); float y = max( n.y, 0.0 ); vec3 c = mix( hor, mid, smoothstep( 0.0, 0.20, y ) ); c = mix( c, top, smoothstep( 0.14, 0.75, y ) );
-          float s = max( dot( n, sunD ), 0.0 ); c += sunC * ( pow( s, 6.0 ) * 0.16 + pow( s, 60.0 ) * 0.3 + smoothstep( 0.9994, 0.9997, s ) * 14.0 );
+          float s = max( dot( n, sunD ), 0.0 ); c += sunC * ( pow( s, 6.0 ) * 0.16 + pow( s, 60.0 ) * 0.3 + smoothstep( 0.9994, 0.9997, s ) * 14.0 * ( 1.0 - step( 0.01, star ) ) );
           vec2 q = n.xz / ( y + 0.16 ) * 0.9 + uTime * 0.0022; float w = fb( q * vec2( 0.8, 1.6 ) + fb( q * 1.6 ) * 0.7 ); float a = smoothstep( 0.46, 0.80, w ) * smoothstep( 0.015, 0.22, y ) * cl;
           vec3 cc = mix( hor * 1.12, vec3( 1.0, 0.96, 0.86 ) * dot( hor, vec3( 0.42 ) ) * 1.15, 0.55 ) + sunC * pow( s, 3.0 ) * 0.10; c = mix( c, cc, a * 0.62 );
+          if ( star > 0.0 ) { // stars, a milky band, and the moon where the sun would be
+            vec3 a = abs( n ), q3 = n / max( a.x, max( a.y, a.z ) ); vec2 f = a.x > a.y && a.x > a.z ? q3.yz + 3.0 : a.y > a.z ? q3.xz + 7.0 : q3.xy + 11.0; float band = exp( - pow( dot( n, normalize( vec3( 0.55, 0.35, -0.75 ) ) ) * 3.2, 2.0 ) );
+            for ( int i = 0; i < 2; i ++ ) { float k = i == 0 ? 34.0 : 95.0; vec2 g = f * k, id = floor( g ); float r = h2( id + 1.7 ); if ( r > ( i == 0 ? 0.86 : 0.80 - band * 0.25 ) ) { vec2 o = vec2( h2( id + 9.1 ), h2( id + 4.3 ) ) * 0.7 + 0.15; float e = length( fract( g ) - o ), b = h2( id + 2.9 ); float tw = 0.75 + 0.25 * sin( uTime * ( 2.0 + b * 4.0 ) + r * 90.0 ); vec3 tint = mix( vec3( 1.0, 0.86, 0.62 ), vec3( 0.72, 0.84, 1.0 ), h2( id + 6.6 ) ); c += star * tint * tw * ( i == 0 ? ( exp( - e * e * 320.0 ) * ( 0.5 + 2.6 * b * b * b ) + exp( - e * e * 24.0 ) * 0.10 * b * b * b ) : exp( - e * e * 130.0 ) * 0.5 * b ) * smoothstep( 0.0, 0.16, y ); } }
+            c += star * band * vec3( 0.045, 0.055, 0.085 ) * ( 0.5 + fb( f * 7.0 ) ) * smoothstep( 0.0, 0.3, y );
+            float mo = dot( n, sunD ), lit = smoothstep( 0.99935, 0.99945, mo ) * smoothstep( 0.99925, 0.99915, dot( n, normalize( sunD + vec3( 0.018, 0.012, 0.0 ) ) ) ); c += vec3( 1.0, 0.93, 0.74 ) * ( lit * 5.0 + pow( max( mo, 0.0 ), 900.0 ) * 0.22 ); }
           if ( n.y < 0.0 ) c = mix( hor, hor * vec3( 0.30, 0.27, 0.16 ), smoothstep( 0.0, 0.25, -n.y ) );
           gl_FragColor = vec4( c, 1.0 );
           #include <tonemapping_fragment>
@@ -161,7 +168,7 @@ export class World {
       golden: { d: [-0.60, 0.56, 0.60], c: [1, 0.86, 0.66], i: 4.0, top: [0.14, 0.27, 0.30], mid: [0.36, 0.50, 0.44], hor: [0.76, 0.70, 0.46], den: 0.0046, env: 0.60, e: 1.0 },
       dusk: { d: [-0.88, 0.17, 0.34], c: [1, 0.50, 0.24], i: 2.6, top: [0.055, 0.10, 0.17], mid: [0.22, 0.25, 0.30], hor: [0.62, 0.38, 0.22], den: 0.0050, env: 0.62, e: 1.05 } })[k];
     const col = a => new THREE.Color().setRGB(...a), U = this.skyU; this.sunDir = new THREE.Vector3(...T.d).normalize(); this.sun.color = col(T.c); this.sun.intensity = T.i;
-    U.top.value = col(T.top); U.mid.value = col(T.mid); U.hor.value = col(T.hor); U.sunC.value = col(T.c); U.sunD.value.copy(this.sunDir);
+    U.top.value = col(T.top); U.mid.value = col(T.mid); U.hor.value = col(T.hor); U.sunC.value = col(T.c); U.sunD.value.copy(this.sunDir); U.star.value = T.star || 0; this.onTime?.(k, T);
     this.scene.fog = new THREE.FogExp2(0xffffff, T.den); this.scene.fog.color.copy(col(T.hor)).lerp(col(T.mid), 0.55); this.hemi.color.copy(col(T.mid)); this.hemi.groundColor.setRGB(...(T.gnd || [0.35, 0.25, 0.10]));
     const es = new THREE.Scene(), m = this.sky.clone(); es.add(m); const cl = U.cl.value; this.env?.dispose(); const sc = U.sunC.value.clone(); U.sunC.value.multiplyScalar(0.0); this.env = this.pm.fromScene(es, 0.03, 0.1, 2000); U.sunC.value.copy(sc); this.scene.environment = this.env.texture; this.scene.environmentIntensity = T.env; this.r.toneMappingExposure = T.e; this.time = k;
   }
@@ -203,10 +210,10 @@ export class World {
     this.put(mat, B(w, h + 1, d), x, y, z, r, [0, h / 2 - 0.5, 0]); this.put('stone', B(w + 0.16, 1.7, d + 0.16), x, y, z, r, [0, 0.1, 0]); this.boxes.push({ x, z, w, d, r, top: y + h });
     if (!noRoof) { const rh = Math.min(w, d) * 0.23, ov = 0.45, L = w > d, a = (L ? d : w) / 2 + ov, b = (L ? w : d) / 2 + ov * 0.7, s = new THREE.Shape(); s.moveTo(-a, 0); s.lineTo(0, rh); s.lineTo(a, 0); s.lineTo(a, 0.14); s.lineTo(0, rh + 0.16); s.lineTo(-a, 0.14); const g = new THREE.ExtrudeGeometry(s, { depth: b * 2, bevelEnabled: false }); g.translate(0, 0, -b); if (L) g.rotateY(Math.PI / 2); this.put('roof', g, x, y, z, r, [0, h - 0.06, 0]);
       const gs = new THREE.Shape(); gs.moveTo(-a + ov, 0); gs.lineTo(0, rh * 0.94); gs.lineTo(a - ov, 0); const gg = new THREE.ExtrudeGeometry(gs, { depth: (b - ov * 0.7) * 2 - 0.02, bevelEnabled: false }); gg.translate(0, 0, -(b - ov * 0.7) + 0.01); if (L) gg.rotateY(Math.PI / 2); this.put(mat, gg, x, y, z, r, [0, h - 0.05, 0]); }
-    const arch = (aw, ah) => { const s = new THREE.Shape(); s.moveTo(-aw / 2, 0); s.lineTo(aw / 2, 0); s.lineTo(aw / 2, ah); s.absarc(0, ah, aw / 2, 0, Math.PI, false); return s; };
+    const arch = (aw, ah) => { if (this.square) { const q = new THREE.Shape(); q.moveTo(-aw / 2, 0); q.lineTo(aw / 2, 0); q.lineTo(aw / 2, ah + aw * 0.35); q.lineTo(-aw / 2, ah + aw * 0.35); return q; } const s = new THREE.Shape(); s.moveTo(-aw / 2, 0); s.lineTo(aw / 2, 0); s.lineTo(aw / 2, ah); s.absarc(0, ah, aw / 2, 0, Math.PI, false); return s; };
     const side = (len, off, ang) => { const n = Math.max(1, Math.floor(len / 3.1)); for (let k = 0; k < rows; k++) for (let i = 0; i < n; i++) { const u = (i + 0.5 - n / 2) * len / n, isDoor = k === 0 && door && ang === (this.fr ?? Math.PI) && i === (n / 2 | 0), aw = isDoor ? 1.5 : 0.85, ah = isDoor ? 2.2 : 1.05, yy = isDoor ? 0 : 1.55 + k * (h / rows) * 0.93;
       const fr = new THREE.ExtrudeGeometry(arch(aw + 0.3, ah + (isDoor ? 0 : 0.1)), { depth: 0.12, bevelEnabled: false, curveSegments: 10 }), inn = new THREE.ExtrudeGeometry(arch(aw, ah), { depth: 0.135, bevelEnabled: false, curveSegments: 10 }); for (const [m, g] of [['sand', fr], [isDoor ? 'wood' : 'dark', inn]]) { g.translate(u, yy, off); g.rotateY(ang); this.put(m, g, x, y, z, r); }
-      if (!isDoor) for (const q of [-1, 1]) { const g = B(aw * 0.5, ah + 0.25, 0.05); g.translate(u + q * (aw * 0.78 + 0.05), yy + ah / 2 + 0.08, off + 0.10); g.rotateY(ang); this.put('wood', g, x, y, z, r); } } };
+      if (!isDoor) for (const q of [-1, 1]) { const g = B(aw * 0.5, ah + 0.25, 0.05); g.translate(u + q * (aw * 0.78 + 0.05), yy + ah / 2 + 0.08, off + 0.10); g.rotateY(ang); this.put(this.m.shut ? 'shut' : 'wood', g, x, y, z, r); } } };
     side(w, d / 2, 0); side(w, d / 2, Math.PI); if (d > 3) { side(d, w / 2, Math.PI / 2); side(d, w / 2, -Math.PI / 2); }
   }
   bridge() {
@@ -260,12 +267,13 @@ export class World {
       }
     }
   }
-  grass() {
-    const n = this.hi ? 26000 : 11000, R = this.gR = this.hi ? 15 : 11, n1 = this.N + 1, d = new Float32Array(n1 * n1 * 4); for (let i = 0; i < n1 * n1; i++) { d[i * 4] = this.H[i]; d[i * 4 + 1] = this.P[i]; }
+  // wheat = true plants the fields (channel b of the map) with tall ripe stalks; otherwise meadow grass everywhere else
+  grass(wheat = false) {
+    const n = wheat ? (this.hi ? 30000 : 13000) : this.hi ? 26000 : 11000, R = wheat ? (this.hi ? 15 : 10) : this.hi ? 15 : 11, n1 = this.N + 1, d = new Float32Array(n1 * n1 * 4); for (let i = 0; i < n1 * n1; i++) { d[i * 4] = this.H[i]; d[i * 4 + 1] = this.P[i]; if (this.field) d[i * 4 + 2] = this.field((i % n1) * this.S - HALF, (i / n1 | 0) * this.S - HALF); }
     const ht = new THREE.DataTexture(d, n1, n1, THREE.RGBAFormat, THREE.FloatType); ht.needsUpdate = true;
-    const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1, 1, 3); b.translate(0, .5, 0); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('normal', b.attributes.normal); g.setAttribute('uv', b.attributes.uv);
+    const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1, 1, wheat ? 7 : 3); b.translate(0, .5, 0); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('normal', b.attributes.normal); g.setAttribute('uv', b.attributes.uv);
     const o = new Float32Array(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = rnd() * R * 2; o[i * 4 + 1] = rnd() * R * 2; o[i * 4 + 2] = rnd(); o[i * 4 + 3] = rnd(); } g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n;
-    const U = this.gU = { uC: { value: new THREE.Vector3() }, uH: { value: ht }, uTime: ATM.uTime, uR: { value: R }, uL: { value: new THREE.Vector3() } }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
+    this.gU ||= { uC: { value: new THREE.Vector3() }, uL: { value: new THREE.Vector3() } }; const U = { ...this.gU, uH: { value: ht }, uTime: ATM.uTime, uR: { value: R } }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 aO; uniform vec3 uC, uL; uniform sampler2D uH; uniform float uTime, uR; varying vec3 vGc;
@@ -274,19 +282,20 @@ export class World {
         .replace('#include <begin_vertex>', `
         vec2 w = uC.xz + mod( aO.xy - uC.xz, 2.0 * uR ) - uR; vec4 h = hs( w ); float dc = length( w - uC.xz ) / uR;
         float ok = smoothstep( 1.5, 2.9, h.y + aO.z ) * smoothstep( 0.7, 1.4, h.x ) * ( 1.0 - smoothstep( 0.7, 1.0, dc ) );
-        if ( abs( w.x ) < 9.6 && w.y > -6.7 && w.y < 26.0 ) ok = 0.0;
+        ${this.holes || 'if ( abs( w.x ) < 9.6 && w.y > -6.7 && w.y < 26.0 ) ok = 0.0;'} ok *= ${wheat ? 'smoothstep( 0.45, 0.6, h.z )' : '1.0 - smoothstep( 0.35, 0.5, h.z )'};
         float patchy = 0.55 + 0.45 * sin( w.x * 0.33 + sin( w.y * 0.27 ) * 2.0 ) * sin( w.y * 0.41 );
-        float H = ( 0.10 + 0.26 * aO.z * aO.z + 0.12 * patchy ) * ok, an = aO.w * 6.283, y = position.y; float W = 0.011 * ( 1.0 - y * y * 0.92 ) * step( 0.02, ok ) * ( 1.0 + dc );
-        vec2 lean = vec2( cos( an * 3.0 ), sin( an * 3.0 ) ) * 0.35 + vec2( 0.16, 0.08 ) * ( 1.0 + sin( uTime * 1.8 + w.x * 0.6 + w.y * 0.4 ) );
+        float H = ${wheat ? '( 0.86 + 0.24 * aO.z + 0.08 * patchy )' : '( 0.10 + 0.26 * aO.z * aO.z + 0.12 * patchy )'} * ok, an = aO.w * 6.283, y = position.y; float W = ${wheat ? '( 0.0065 + 0.0165 * smoothstep( 0.70, 0.80, y ) * ( 1.0 - smoothstep( 0.90, 1.0, y ) ) )' : '0.011 * ( 1.0 - y * y * 0.92 )'} * step( 0.02, ok ) * ( 1.0 + dc );
+        vec2 lean = vec2( cos( an * 3.0 ), sin( an * 3.0 ) ) * ${wheat ? '0.16' : '0.35'} + vec2( 0.16, 0.08 ) * ( 1.0 + sin( uTime * 1.8 + w.x * 0.6 + w.y * 0.4 ) );
         vec2 aw = w - uL.xz; float pl = 1.0 - smoothstep( 0.30, 0.62, length( aw ) ); lean += normalize( aw + 1e-3 ) * pl * 1.5; H *= 1.0 - pl * 0.55;
         vec3 transformed = vec3( w.x + cos( an ) * position.x * W + lean.x * y * y * H, h.x + y * H, w.y + sin( an ) * position.x * W + lean.y * y * y * H );
-        vGc = mix( vec3( 0.050, 0.060, 0.016 ), mix( vec3( 0.21, 0.215, 0.055 ), vec3( 0.36, 0.29, 0.10 ), smoothstep( 0.55, 1.0, aO.z * 0.6 + patchy * 0.5 ) ), y );`);
+        vGc = mix( vec3( 0.050, 0.060, 0.016 ), mix( vec3( 0.21, 0.215, 0.055 ), vec3( 0.36, 0.29, 0.10 ), smoothstep( 0.55, 1.0, aO.z * 0.6 + patchy * 0.5 ) ), y );${wheat ? 'vGc = mix( vec3( 0.16, 0.105, 0.022 ), mix( vec3( 0.52, 0.31, 0.05 ), vec3( 0.68, 0.45, 0.10 ), aO.z ), smoothstep( 0.1, 0.9, y ) );' : ''}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGc;').replace('#include <map_fragment>', 'diffuseColor.rgb = vGc;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;');
     };
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh); this.gm = mesh;
+    m.customProgramCacheKey = () => (wheat ? 'wheat' : 'grass'); // same source text, different shader
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh); (this.gms ||= []).push([mesh, n]);
   }
   // three steps of thrift for slow devices; Lisa herself is never simplified
-  economy(k) { if (this.gm) this.gm.geometry.instanceCount = [0, 6500, 3500, 1800][k]; if (k === 2) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } if (k === 3) this.scene.traverse(o => { if (o.isInstancedMesh) o.castShadow = false; }); }
+  economy(k) { for (const [m, n] of this.gms || []) m.geometry.instanceCount = Math.min(n, [0, 6500, 3500, 1800][k]); if (k === 2) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } if (k === 3) this.scene.traverse(o => { if (o.isInstancedMesh) o.castShadow = false; }); }
   rocks() {
     const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = this.V.fromBufferAttribute(p, i), k = 0.72 + 0.32 * noise(v.x * 1.6 + 3, v.y * 1.6 + v.z * 1.3) + 0.12 * noise(v.x * 5, v.z * 5 + v.y * 4); p.setXYZ(i, v.x * k * 1.2, v.y * k * 0.75, v.z * k); } g.computeVertexNormals();
     const uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * .5 + p.getY(i) * .4, p.getZ(i) * .5 + p.getY(i) * .5); const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ ...tex('rock'), color: 0xcdb890, roughness: 0.95 }), 150), O = new THREE.Object3D(); let k = 0;

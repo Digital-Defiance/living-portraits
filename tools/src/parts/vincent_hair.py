@@ -1,5 +1,5 @@
 # ---------- hair, beard, moustache and eyebrows, as strands of KP points
-KP=9;L3=np.load('build/lm3.npy')+hoff;hz=C2[2]-.95;bt=cKDTree(V[bv]);HT=np.array([t for t in BT if t.max()<13380 and V[t][:,1].min()>C2[1]-1.7 and V[t][:,1].max()<99])
+KP=6;L3=np.load('build/lm3.npy')+hoff;hz=C2[2]-.95;bt=cKDTree(V[bv]);HT=np.array([t for t in BT if t.max()<13380 and V[t][:,1].min()>C2[1]-1.7 and V[t][:,1].max()<99])
 AR=np.linalg.norm(np.cross(V[HT[:,1]]-V[HT[:,0]],V[HT[:,2]]-V[HT[:,0]]),axis=1)
 def scatter(n,dens):
     o=[];on=[]
@@ -20,21 +20,21 @@ tangent=lambda d,n:d-n*(d*n).sum(1,keepdims=True)
 SETS=[]
 # scalp: swept back from the brow, down behind the ears
 den=lambda P,N_:(1/(1+np.exp(-(P[:,1]-vin.hairline(P,C2)-.02)/.03)))*(P[:,1]>C2[1]-.8)*~ear_(P)
-P,N0=scatter(7600,den);a=vin.az(P,C2);sg=np.sign(P[:,0]+1e-6);up=np.clip((P[:,1]-C2[1]-.55)/.6,0,1);fr=np.clip(1-a/70,0,1);J_=wob(len(P),.16);lock=np.sin(P[:,0]*9+np.sin(P[:,2]*6)*1.5)*.22
+P,N0=scatter(5200,den);a=vin.az(P,C2);sg=np.sign(P[:,0]+1e-6);up=np.clip((P[:,1]-C2[1]-.55)/.6,0,1);fr=np.clip(1-a/70,0,1);J_=wob(len(P),.16);lock=np.sin(P[:,0]*9+np.sin(P[:,2]*6)*1.5)*.22
 fw=np.clip(1-a/58,0,1)**.7;tx=np.tanh(P[:,0]*3.2)
-def dS(X,n,u): return tangent(np.c_[.34*tx+lock*.55,.55*fw-.62*(1-fw)*(1-.55*up)-.12*u,-1.0+0*fw],n)+n*((.50*fw+.06)*(1-u)**1.5-.02)[:,None]+J_*.75
-Ln=rng.uniform(.44,.72,len(P))*(.55+.5*up)*np.where(a<78,np.clip((P[:,1]-C2[1]+.25)/.7,.28,1),1);pt,nn=grow(P,N0,dS,Ln,.005,.045+.10*rng.random(len(P))**1.4*(.18+.95*up));SETS.append((pt,nn,np.array([.20,.082,.028]),np.array([.38,.165,.055]),.0092))
+def dS(X,n,u): return tangent(np.c_[.34*tx+lock*.55,.34*fw-.62*(1-fw)*(1-.55*up)-.12*u,-1.0+0*fw],n)+n*((.24*fw+.045)*(1-u)**1.5-.02)[:,None]+J_*.75
+Ln=rng.uniform(.44,.72,len(P))*(.55+.5*up)*np.where(a<78,np.clip((P[:,1]-C2[1]+.25)/.7,.28,1),1);pt,nn=grow(P,N0,dS,Ln,.005,.045+.10*rng.random(len(P))**1.4*(.18+.95*up));SETS.append((pt,nn,np.array([.20,.082,.028]),np.array([.38,.165,.055]),.0118))
 # beard and moustache
 bd_=lambda P,N_:vin.beard(P,C2,L3)
-P,N0=scatter(8200,bd_);nb=L3[2][1];m_=(L3[13][1]+L3[14][1])/2;a=vin.az(P,C2);mus=(P[:,1]>m_-.02)&(np.abs(P[:,0])<.34);sg=np.sign(P[:,0]+1e-6);chin=np.clip((m_-.05-P[:,1])/.35,0,1)*np.clip(1-a/75,0,1);J_=wob(len(P),.17)
+P,N0=scatter(5600,bd_);nb=L3[2][1];m_=(L3[13][1]+L3[14][1])/2;a=vin.az(P,C2);mus=(P[:,1]>m_-.02)&(np.abs(P[:,0])<.34);sg=np.sign(P[:,0]+1e-6);chin=np.clip((m_-.05-P[:,1])/.35,0,1)*np.clip(1-a/75,0,1);J_=wob(len(P),.17)
 def dB(X,n,u):
     dn=np.c_[sg*np.where(mus,.62,.16-.2*chin),-np.where(mus,.80,1.),np.where(mus,.05,-.18+.25*chin)];return tangent(dn,n)*np.where(mus,.9,1)[:,None]+n*np.where(mus,.50-.25*u,.34+.30*chin-.28*u)[:,None]+J_
-Ln=np.where(mus,rng.uniform(.11,.17,len(P)),rng.uniform(.12,.20,len(P))+.10*chin)*np.clip(.55+(C2[1]+.05-P[:,1])/.5,.45,1);pt,nn=grow(P,N0,dB,Ln,.004,.02+.03*rng.random(len(P)));SETS.append((pt,nn,np.array([.25,.075,.018]),np.array([.50,.175,.045]),.0088))
+Ln=np.where(mus,rng.uniform(.11,.17,len(P)),rng.uniform(.12,.20,len(P))+.10*chin)*np.clip(.55+(C2[1]+.05-P[:,1])/.5,.45,1);pt,nn=grow(P,N0,dB,Ln,.004,.02+.03*rng.random(len(P)));SETS.append((pt,nn,np.array([.25,.075,.018]),np.array([.50,.175,.045]),.0112))
 # eyebrows
 for ids,s in(((70,63,105,66,107),-1),((300,293,334,296,336),1)):
     c_=CubicSpline(np.linspace(0,1,5),L3[list(ids)]);u=rng.beta(1.1,1.0,190);q=c_(u);q[:,1]+=rng.normal(0,.021,190)*(.5+.6*u)-.012;P,N0=lift(q,0);P=P-N0*((P-lift(q-N0*.0,0)[0])*0);d,i=bt.query(q);
-    J_=wob(190,.13);s_=np.sign(L3[ids[0]][0]);dE=lambda X,n,uu:tangent(np.c_[s_*(.35+.75*(1-u)),.55*u-.20*(1-u)+.1,0*u],n)+n*.16*(1-uu)+J_
-    pt,nn=grow(P,N0,dE,rng.uniform(.06,.10,190),.002,.012);SETS.append((pt,nn,np.array([.17,.062,.020]),np.array([.24,.09,.03]),.0058))
+    J_=wob(190,.13);s_=np.sign(L3[ids[0]][0]);dE=lambda X,n,uu:tangent(np.c_[s_*(.35+.75*(1-u)),.55*u-.20*(1-u)+.1,0*u],n)+n*.09*(1-uu)+J_
+    pt,nn=grow(P,N0,dE,rng.uniform(.06,.10,190),.002,.012);SETS.append((pt,nn,np.array([.17,.062,.020]),np.array([.24,.09,.03]),.0054))
 base=np.array([.50,.20,.08]);mHair=G.mat(name='hair',pbrMetallicRoughness=dict(baseColorFactor=[*base,1],metallicFactor=0,roughnessFactor=.45),doubleSided=True)
 W3=np.vstack([s[0] for s in SETS]);Nr=np.vstack([s[1] for s in SETS]);N=len(W3);t=np.linspace(0,1,KP);var=rng.uniform(.62,1.35,N);sun=rng.random(N)
 col=np.concatenate([(s[2]*(1-t[None,:,None])+s[3]*t[None,:,None])*np.ones((len(s[0]),1,1)) for s in SETS])*var[:,None,None];wd=np.concatenate([np.full(len(s[0]),s[4]) for s in SETS])*rng.uniform(.7,1.3,N)
