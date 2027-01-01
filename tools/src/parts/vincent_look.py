@@ -24,3 +24,6 @@ BN=vnormals(V,BT);print('left ear vertices relaxed',el_.sum())
 def scar(v):    # a short, pale-pink healed seam where the ear was
     y=v[:,1]-C2[1]-.08;z=v[:,2]-(C2[2]-.97)-.05*np.sin(y*11)
     return np.exp(-(z/.055)**2-(y/.24)**4)*(v[:,0]>.55)
+
+# a man's coat front: the chest muscles of the base figure would read as a bust under cloth
+_c=np.exp(-((np.abs(V[:,0])-.80)/.50)**2-((V[:,1]-(sh[1]-1.35))/.75)**2)*(V[:,2]>.2)*(np.arange(len(V))<13380);V[:,2]-=.26*_c

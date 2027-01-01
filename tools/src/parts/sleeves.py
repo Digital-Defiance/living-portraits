@@ -16,6 +16,10 @@ for si,nm in enumerate('LR'):
     fa=np.interp(along,[-.3,.1,.5,.75,1,1.9,2.02],[0,.015,.03,.04,.05,.05,.0])
     ring=np.sin(along*30+2.2*np.sin(an+along*5)+1.3*np.sin(2*an-along*9))
     v2+=vnormals(v2,T)*((gf(satH,5,mode='wrap')[hy,hx]+.45*ring)*fa*.75*globals().get('CREASE',1))[:,None]
+    if 'TUCK' in globals():   # the top of the sleeve dives under the coat along one smooth line
+        iu,wu=near(v,6);au=(Wf[iu][:,:,[JI[b] for b in order if b.startswith(('upperarm','lowerarm','wrist','finger'))]].sum(2)*wu).sum(1)
+        for _ in range(25): au=A@au
+        v2-=vnormals(v2,T)*(TUCK[2]*(1-ss_(TUCK[0],TUCK[1],au)))[:,None]
     n=vnormals(v2,T);T=T[np.ptp(an[T],axis=1)<np.pi] if False else T
     # triplanar-free uv: duplicate seam
     sm=np.ptp(uvx[T],axis=1)>.5;uv=np.c_[uvx,uvy*.8];uvB=uv.copy();uvB[uvB[:,0]<.5,0]+=1
@@ -24,6 +28,6 @@ for si,nm in enumerate('LR'):
     for nm2,sg_,mt in(('upper',1,globals().get('mUpper',mGown)),('lower',-1,mSat)):
         PP,t,(n,uv,JW,al)=clip(P0_,T0_,[n0_,uv0_,JW0_,al0_[:,None]],np.maximum((al0_-(.64 if sg_>0 else .5))*sg_,neck_s(P0_)+.03));al=al[:,0];P=PP;n=n/np.linalg.norm(n,axis=1,keepdims=True);JJ,WW=top4(JW);uq=np.unique(t);mp=np.zeros(len(P),int);mp[uq]=np.arange(len(uq));X=P[uq].copy()
         if nm2=='upper': X+=n[uq]*(globals().get('CUFF',.10)*np.clip((al[uq]-.35)/.27,0,1))[:,None]
-        if WHO!='lisa': iu,wu=near(P[uq],6);au=(Wf[iu][:,:,[JI[b] for b in order if b.startswith(('upperarm','lowerarm','wrist','finger'))]].sum(2)*wu).sum(1);X-=n[uq]*(.30*(1-ss_(.05,.36,au)))[:,None]   # the inner edge tucks under the body of the jacket
+        if WHO!='lisa' and 'TUCK' not in globals(): iu,wu=near(P[uq],6);au=(Wf[iu][:,:,[JI[b] for b in order if b.startswith(('upperarm','lowerarm','wrist','finger'))]].sum(2)*wu).sum(1);X-=n[uq]*(.30*(1-ss_(.05,.36,au)))[:,None]   # the inner edge tucks under the body of the jacket
         G.mesh(f'fig_sleeve_{nm2}_{nm}',W2(X),mp[t],n[uq],uv[uq]*([1.5,1.5] if mt==mGown else [1,1.]),JJ[uq],WW[uq],mat=mt,skin=0)
     print('sleeve',len(P))

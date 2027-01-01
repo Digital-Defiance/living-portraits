@@ -42,6 +42,8 @@ for j,y in enumerate(ys):
         if t_>0 and m2.any(): d=np.angle(np.exp(1j*(la[m2]-a)));q=lr[m2]*np.cos(np.clip(d*1.1,-1.55,1.55));r2=q.max()+.24
         R[j,i]=r1*(1-t_)+r2*t_ if w0 is not None else r2
 R=np.maximum.accumulate(np.where(ys[:,None]<waist-.1,R,0),0)*(ys[:,None]<waist-.1)+np.where(ys[:,None]<waist-.1,0,R)
+for j in range(1,NY+1):   # cloth falls from the chest instead of tucking in beneath it
+    R[j]=np.maximum(R[j],R[j-1]-.011-.25*(1-ss_(.15,.75,np.cos(ang))))
 R=np.c_[gf(np.pad(R[:,:-1],((0,0),(30,30)),mode='wrap'),(2.2,3),mode='nearest')[:,30:-30],np.zeros(NY+1)];R[:,-1]=R[:,0];hang=np.clip((waist-ys)/(waist-yb),0,1)[:,None];R+=hang*.10+hang*.045*np.sin(ang*5+1)[None]+.02*np.sin(ang*9+ys[:,None]*1.5)
 NC=168;P=[];uv=[]
 for j,y in enumerate(ys):
@@ -56,8 +58,9 @@ D_[:,JI['spine03']]+=D_[:,arm_].sum(1);D_[:,arm_]=0;JJ,WW=top4(D_*(1-tl_)[:,None
 # lapels and turned-down collar
 cT=cKDTree(coatP);cN=np.vstack([vnormals(P,T),np.zeros_like(cs_)]);
 Nsh=vnormals(cs_,np.vstack([t for t in [shell(tors,2,0.,0)[1]]]));cN[len(P):]=Nsh
-def onto(X,h):
-    d,i=cT.query(X,k=8);w=1/(d+.03)**2;w/=w.sum(1,keepdims=True);p=(coatP[i]*w[...,None]).sum(1);n=(cN[i]*w[...,None]).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True);return X+n*(h-((X-p)*n).sum(1))[:,None],n
+_cl=coatP;_cn=cN;_,u8=np.unique(np.floor(_cl/.07).astype(int),axis=0,return_index=True);_cl=_cl[u8];_cn=_cn[u8];cT=cKDTree(_cl)
+def onto(X,h,lim=.5):    # height over the highest cloth underneath, looking along the smoothed normal
+    d,i=cT.query(X,k=90);w=np.exp(-(d/.24)**2)+1e-9;w/=w.sum(1,keepdims=True);n=(_cn[i]*w[...,None]).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True);r_=_cl[i]-X[:,None];q=(r_*n[:,None]).sum(2);lat=np.sqrt(np.maximum((r_**2).sum(2)-q*q,0));m=(lat<.12)&(q<lim);top=np.where(m,q,-9).max(1);top=np.where(top<-8,(q*w).sum(1),top);return X+n*(h+top)[:,None],n
 for sg in(1,-1):
     y0,y1=clav[1]+.02,waist+.55;NT,NW=90,24;P=[];h=[]
     for j in range(NT+1):

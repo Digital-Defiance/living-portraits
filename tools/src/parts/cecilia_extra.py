@@ -10,6 +10,8 @@ def torso_w(P):
     JJ,WW=wn(P,8);D_=np.zeros((len(P),len(order)));np.add.at(D_,(np.arange(len(P))[:,None],JJ),WW)
     arm_=[JI[b] for b in order if b.startswith(('upperarm','lowerarm','wrist','finger','shoulder'))];D_[:,JI['spine01']]+=D_[:,arm_].sum(1);D_[:,arm_]=0
     tl=np.clip((waist+.4-P[:,1])/1.4,0,1);H=np.zeros_like(D_);H[:,JI['root']]=1;return top4(D_*(1-tl)[:,None]+H*tl[:,None])
+# the mantle is cut on the standing body, so that it lies on the lowered shoulder
+exec(open('src/parts/posed.py').read(),globals());_bJ,_bW=wn(bodP,6);_bS,_bN=stand(bodP,_bJ,_bW,bodN);_m=(bodyS[:,1]>clav[1]-1.4)&(armSL<.75);_rest=(cloud,cN,cT);cloud=np.vstack([_bS,bodyS[_m]+bodyNS[_m]*.05]);cN=np.vstack([_bN,bodyNS[_m]]);cT=cKDTree(cloud)
 NA,NY=130,90;yt=clav[1]+.20;yb2=waist-1.3;P=[];h=[]
 for j in range(NY+1):
     t_=j/NY;y=yt+(yb2-yt)*t_
@@ -21,13 +23,15 @@ for _ in range(4): Q_,_n=onto(Q_,h)
 w_=np.clip((P[:,1]-(waist-.2))/1.3,0,1)[:,None];P=Q_*w_+P*(1-w_);A=adj_(T,len(P))
 for _ in range(6): P+=(A@P-P)*.4
 if (vnormals(P,T)*P*[1,0,1]).sum()<0: T=T[:,::-1]
-JJ,WW=torso_w(P);G.mesh('fig_mantle',W2(P),T,vnormals(P,T),P[:,[0,1]]*.33,JJ,WW,mat=mBlue,skin=0)
+def put_mantle(name,P,T,mat):
+    JJ,WW=torso_w(P);D=np.zeros((len(P),len(order)));np.add.at(D,(np.arange(len(P))[:,None],JJ),WW);put_standing(name,P,T,P[:,[0,1]]*.33,D,mat)
+put_mantle('mantle',P,T,mBlue)
 # its upturned crimson lining along the front edge
 edge=P.reshape(NY+1,NA+1,3)[:,0];E2=[]
 for j,p in enumerate(edge):
     t_=j/NY;wid=.08+.55*ss_(.35,.95,t_)
     for i in range(9): u=i/8;E2.append(p+[-wid*u*.75,-.10*u,.05+.16*np.sin(np.pi*u)+.25*u*t_])
-E2=np.array(E2);T=grid(E2,NY,8);JJ,WW=torso_w(E2);G.mesh('fig_lining',W2(E2),T,vnormals(E2,T),E2[:,[0,1]]*.33,JJ,WW,mat=mSat,skin=0)
+E2=np.array(E2);T=grid(E2,NY,8);put_mantle('lining',E2,T,mSat);cloud,cN,cT=_rest
 for m_ in G.j['meshes']:
     if m_['name']=='fig_sleeve_upper_L': m_['primitives'][0]['material']=mBlue
 # ---- the ermine: one swept body, legs, ears, eyes, and thousands of short hairs

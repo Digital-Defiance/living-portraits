@@ -333,9 +333,9 @@ export class Figure {
       const walkP = _t.set(SH.x + k * (man ? 0.075 : 0.095), SH.y - (man ? this.reach : 0.475) + 0.012 * Math.abs(sw), 0.045 + -sw * (0.125 + 0.1 * run)), foldP = k > 0 ? _u.set(0.022, SH.y - 0.345 + breathe * 0.002, 0.205) : _u.set(-0.03, SH.y - 0.315 + breathe * 0.002, 0.262);
       const hd = this.style.hold?.[s], hold = hd ? (hd.idle ? this.idle : 1) : 0, curt = _v.set(SH.x + k * 0.20, SH.y - 0.44, 0.03), fold = hd ? hold * (1 - cy) : man ? 0 : this.idle * (1 - cy);
       if (hd) foldP.set(...hd.p).add(R.spine01);   // a hand the portrait keeps occupied
-      if (!hd || hd.idle) { foldP.y += 0.125 * this.pose; foldP.z += 0.02 * this.pose; } walkP.lerp(foldP, fold * fold * (3 - 2 * fold)).lerp(curt, man || hd ? 0 : cy);
+      if (!hd || hd.idle) { foldP.y += (hd?.lift ?? 0.125) * this.pose; foldP.z += 0.02 * this.pose; } walkP.lerp(foldP, fold * fold * (3 - 2 * fold)).lerp(curt, man || hd ? 0 : cy);
       const tg = walkP.applyMatrix4(b.spine01.matrixWorld.clone().multiply(_m.makeTranslation(-R.spine01.x, -R.spine01.y, -R.spine01.z)));
-      const pole = _p.copy(side).multiplyScalar(k * lerp(0.55, 0.9, fold)).addScaledVector(fwd, -0.9).add(_v.set(0, -0.35 * fold, 0));
+      const el = hd?.elbow || [0.9, -0.35, -0.9], pole = _p.copy(side).multiplyScalar(k * lerp(0.55, el[0], fold)).addScaledVector(fwd, lerp(-0.9, el[2], fold)).add(_v.set(0, el[1] * fold, 0));   // which way the elbow points
       this.ik('upperarm01_' + s, 'upperarm02_' + s, 'lowerarm01_' + s, 'lowerarm02_' + s, 'wrist_' + s, tg, pole, this.len.ua, this.len.la);
       const tw = lerp(0.35, 1.15, fold) * k, fa = _g.subVectors(R['wrist_' + s], R['lowerarm01_' + s]).normalize();
       b['lowerarm02_' + s].quaternion.setFromAxisAngle(fa, tw * 0.6 * (k > 0 ? 1 : 1)); b['wrist_' + s].quaternion.setFromAxisAngle(fa, tw * 0.5).multiply(_q3.setFromEuler(_eu.set(0, -0.12 * k * fold, lerp(-0.05, 0.12, fold) * k)));
