@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Rebuilds one person from public sources:  tools/build.sh lisa | pearl | vincent | pareja
+# Rebuilds one person from public sources:  tools/build.sh lisa | pearl | vincent | pareja | cecilia
 # Needs Python 3.13 (for the bpy wheel) and git.  pip install bpy mediapipe opencv-python-headless scipy numba pillow
 set -euo pipefail
-WHO="${1:?usage: build.sh lisa|pearl|vincent|pareja}"; export WHO; HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"; mkdir -p ref work/"$WHO"/{build,ref}
+WHO="${1:?usage: build.sh lisa|pearl|vincent|pareja|cecilia}"; export WHO; HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"; mkdir -p ref work/"$WHO"/{build,ref}
 U=https://commons.wikimedia.org/wiki/Special:FilePath
 case "$WHO" in
   lisa)    SRC="$U/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg?width=1920"; SCALE=1; REG=30;;
   pearl)   SRC="$U/Meisje_met_de_parel.jpg"; SCALE=.42; REG=90; export SKULL=70 SKIP=head-scale-horiz-decr,head-triangular,chin-jaw-drop-decr,cheek-bones-incr,l-cheek-bones-incr;;
   vincent) SRC="$U/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg?width=1920"; SCALE=1; REG=60; export SKULL=60;;
   pareja)  SRC="https://images.metmuseum.org/CRDImages/ep/original/DP-14286-001.jpg"; SCALE=1.6; REG=60; export SKULL=60;;
+  cecilia) SRC="https://mnk.pl/wp-content/uploads/2026/03/45dda2c7ff6223406de33f557fcd4233-scaled.jpg"; SCALE=.8; REG=40; export SKULL=60;;
   *) echo "unknown person: $WHO" >&2; exit 1;;
 esac
 [ -d mh ] || git clone --depth 1 https://github.com/makehumancommunity/makehuman mh

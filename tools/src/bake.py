@@ -5,6 +5,7 @@ WHO=os.environ.get('WHO','lisa')
 CF={'lisa':dict(crop=(560,260,720,860),base=(68,14.5,19),lip=(7.5,1,6),scalp=1,blush=1,keep=1,gain=(.86,.86)),
  'pearl':dict(crop=(440,480,760,860),base=(71,13.5,17),lip=(14,4,6),scalp=0,blush=.75,keep=.62,gain=(.93,.80)),
  'vincent':dict(crop=(560,560,820,860),base=(65,15.5,19),lip=(4,1,3),scalp=0,blush=.95,keep=.55,gain=(.92,.62)),
+ 'cecilia':dict(crop=(0,0,820,860),base=(76,10,17),lip=(17,8,8),scalp=1,blush=.75,keep=.55,gain=(.86,.78)),
  'pareja':dict(crop=(0,0,820,860),base=(46,15,21),lip=(3,5,5),scalp=0,blush=.6,keep=.6,gain=(.90,.70))}[WHO]
 from scipy.spatial import cKDTree
 ss_=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
@@ -30,8 +31,13 @@ def headuv(X):
     return np.stack([u,v],-1)
 def bake(S=2048):
     im=cv2.imread('ref/mona_full.jpg');LM=np.load('build/mona_lm.npy')[:,:2]
-    if WHO=='pareja': CF['crop']=tuple(int(q) for q in (*(LM.mean(0)-[410,430]),820,860))
+    if WHO in('pareja','cecilia'): CF['crop']=tuple(int(q) for q in (*(LM.mean(0)-[410,430]),820,860))
     x0,y0,W,H=CF['crop'];c=im[y0:y0+H,x0:x0+W].copy();lm=LM-[x0,y0]
+    if WHO=='cecilia':   # the thin black fillet and the veil's edge are worn over the skin, not part of it
+        g_=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY);bh=cv2.morphologyEx(g_,cv2.MORPH_BLACKHAT,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(21,21)));ln__=(bh>16).astype(np.uint8)*255
+        for ids in ([33,133,159,145,70,107],[362,263,386,374,300,336],[61,291,0,17],[98,327,2]):
+            q=lm[ids];cv2.rectangle(ln__,tuple((q.min(0)-9).astype(int)),tuple((q.max(0)+9).astype(int)),0,-1)
+        c=cv2.inpaint(c,cv2.dilate(ln__,np.ones((5,5),np.uint8)),7,cv2.INPAINT_TELEA)
     # --- crackle removal
     k=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n))
     cl=cv2.morphologyEx(c,cv2.MORPH_CLOSE,k(7));cl=cv2.morphologyEx(cl,cv2.MORPH_OPEN,k(7))
@@ -57,6 +63,8 @@ def bake(S=2048):
     mk=np.zeros((H,W),np.float32);cv2.fillPoly(mk,[poly],1.)
     if WHO=='pearl':   # keep the turban out of the skin
         q=cv2.cvtColor(cv2.GaussianBlur(c,(0,0),5).astype(np.float32)/255,cv2.COLOR_BGR2LAB);bad=((q[...,2]<4)&(q[...,0]<70)|(q[...,0]<14)).astype(np.uint8);bad[int(lm[159][1]):]&=(np.mgrid[:H,:W][1][int(lm[159][1]):]>lm[263][0]+20).astype(np.uint8);mk*=1-cv2.dilate(bad,k(23));mk=cv2.GaussianBlur(cv2.erode(mk,k(15)),(0,0),11)
+    if WHO=='cecilia':   # keep her hair, which lies over the temples and cheeks, out of the skin
+        q=cv2.cvtColor(cv2.GaussianBlur(c,(0,0),5).astype(np.float32)/255,cv2.COLOR_BGR2LAB);bad=((q[...,0]<40)|(q[...,2]>24)&(q[...,0]<58)).astype(np.uint8);bad[int(lm[159][1])-14:int(lm[14][1])+14,int(lm[61][0])-30:int(lm[263][0])+4]=0;mk*=1-cv2.dilate(bad,k(13));mk=cv2.GaussianBlur(cv2.erode(mk,k(9)),(0,0),9)
     if WHO=='vincent':
         q=cv2.cvtColor(cv2.GaussianBlur(c,(0,0),7).astype(np.float32)/255,cv2.COLOR_BGR2LAB);hairy=((q[...,1]>9)&(q[...,2]>26)|(q[...,0]<38)).astype(np.uint8);hairy[:int(lm[2][1])]=0;mk*=1-cv2.GaussianBlur(cv2.dilate(hairy,k(31)).astype(np.float32),(0,0),6)
         yy=np.mgrid[:H,:W][0];mk*=1/(1+np.exp((yy-lm[2][1]-6)/8.)) ;mk*=1/(1+np.exp(-(yy-(lm[10][1]+10))/10.))
@@ -149,13 +157,19 @@ def bake(S=2048):
             from scipy.interpolate import interp1d as I1
             bl_=I1(np.linspace(0,1,5),L3[list(ids)],axis=0)(np.linspace(0,1,60));sl=np.where((np.abs(X[...,1]-bl_[:,1].mean())<.2)&(np.sign(X[...,0])==np.sign(bl_[0,0]))&(X[...,2]>C[2]-.8));eb[sl]=np.maximum(eb[sl],np.exp(-(cKDTree(bl_).query(X[sl])[0]/.045)**2))
         for d_,col_,k_ in((bd,[13,5,6],.80),(sc_,[9,3,3],.95),(eb,[16,6,8],.55)): d_=np.clip(d_+nz(3)*.05*(d_>.05),0,1)[...,None]*k_;alb=alb*(1-d_)+np.array(col_)*d_
+    if WHO=='cecilia':   # her brows are very fine and fair
+        cc_=np.load('build/cor.npz');L3=np.array([(V[cc_['ci'][i]]*cc_['cb'][i][:,None]).sum(0) for i in range(478)]);eb=np.zeros((S,S))
+        from scipy.interpolate import interp1d as I1
+        for ids in((70,63,105,66,107),(300,293,334,296,336)):
+            bl_=I1(np.linspace(0,1,5),L3[list(ids)],axis=0)(np.linspace(0,1,60));sl=np.where((np.abs(X[...,1]-bl_[:,1].mean())<.2)&(np.sign(X[...,0])==np.sign(bl_[0,0]))&(X[...,2]>C[2]-.8));eb[sl]=np.maximum(eb[sl],np.exp(-(cKDTree(bl_).query(X[sl])[0]/.035)**2))
+        d_=np.clip(eb+nz(3)*.08*(eb>.05),0,1)[...,None]*.42;alb=alb*(1-d_)+np.array([44,10,24.])*d_
     # scalp: hair colour beyond hairline
     hl=np.load('build/cor.npz');top=(V[hl['ci'][10]]*hl['cb'][10][:,None]).sum(0)
     np.save('build/lm3.npy',np.array([(V[hl['ci'][i]]*hl['cb'][i][:,None]).sum(0) for i in range(478)]))
     ang=np.arctan2(np.abs(X[...,0]),X[...,2]-(C[2]-.95));hy=top[1]+.30-1.05*np.clip(ang/1.2,0,1.6)**2.8
     sc=1/(1+np.exp(-(y-hy-.11*np.clip((ang-.45)/.4,0,1)+nz(4)*.010)/.060));qf=np.clip((y-(C[1]-.75))/.45,0,1);sc*=qf*qf*(3-2*qf)*CF['scalp']
     np.savez('build/hair_line.npz',top=top)
-    dark=np.array([14,9,10.]);alb=alb*(1-sc[...,None]*.93)+dark*sc[...,None]*.93
+    dark=np.array([34,10,24.] if WHO=='cecilia' else [14,9,10.]);alb=alb*(1-sc[...,None]*.93)+dark*sc[...,None]*.93
     # dilate into empties
     bgr=np.clip(cv2.cvtColor(alb.astype(np.float32),cv2.COLOR_LAB2BGR)*255,0,255).astype(np.uint8)
     miss=(~m).astype(np.uint8);bl=bgr.copy()

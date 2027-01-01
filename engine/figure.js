@@ -259,6 +259,7 @@ export class Figure {
       else if (n === 'bodice') o.material = clothify(o.material, 0.35, [0.22, 0.24, 0.14]);
       else if (n === 'shawl') o.material = clothify(o.material, 0.6, [0.5, 0.42, 0.22]);
       else if (n === 'veil') { o.castShadow = false; o.renderOrder = 5; o.material.depthWrite = false; veilify(o.material); }
+      if (n === 'fur') { o.receiveShadow = false; o.material = clothify(o.material, 0.4, [0.5, 0.46, 0.38]); o.material.side = THREE.DoubleSide; o.material.emissive.setRGB(0.025, 0.020, 0.014); }   // short hairs would shadow themselves grey
       if (o.name === 'fig_lashes') o.castShadow = false;
       if (o.name === 'fig_skirt') skirtSrc = o;
       if (o.morphTargetDictionary) for (const k in o.morphTargetDictionary) (this.morphs[k] ||= []).push([o, o.morphTargetDictionary[k]]);
@@ -330,15 +331,16 @@ export class Figure {
     for (const s of ['L', 'R']) {
       const k = s === 'L' ? 1 : -1, sw = Math.sin(ph + (k > 0 ? 1.57 : -1.57)), SH = R['upperarm01_' + s];
       const walkP = _t.set(SH.x + k * (man ? 0.075 : 0.095), SH.y - (man ? this.reach : 0.475) + 0.012 * Math.abs(sw), 0.045 + -sw * (0.125 + 0.1 * run)), foldP = k > 0 ? _u.set(0.022, SH.y - 0.345 + breathe * 0.002, 0.205) : _u.set(-0.03, SH.y - 0.315 + breathe * 0.002, 0.262);
-      const curt = _v.set(SH.x + k * 0.20, SH.y - 0.44, 0.03), fold = man ? 0 : this.idle * (1 - cy);
-      foldP.y += 0.125 * this.pose; foldP.z += 0.02 * this.pose; walkP.lerp(foldP, fold * fold * (3 - 2 * fold)).lerp(curt, man ? 0 : cy);
+      const hold = this.style.hold, curt = _v.set(SH.x + k * 0.20, SH.y - 0.44, 0.03), fold = hold ? 1 : man ? 0 : this.idle * (1 - cy);
+      if (hold) foldP.set(...hold[s].p).add(R.spine01);   // both arms full, walking or still
+      foldP.y += 0.125 * this.pose; foldP.z += 0.02 * this.pose; walkP.lerp(foldP, fold * fold * (3 - 2 * fold)).lerp(curt, man || hold ? 0 : cy);
       const tg = walkP.applyMatrix4(b.spine01.matrixWorld.clone().multiply(_m.makeTranslation(-R.spine01.x, -R.spine01.y, -R.spine01.z)));
       const pole = _p.copy(side).multiplyScalar(k * lerp(0.55, 0.9, fold)).addScaledVector(fwd, -0.9).add(_v.set(0, -0.35 * fold, 0));
       this.ik('upperarm01_' + s, 'upperarm02_' + s, 'lowerarm01_' + s, 'lowerarm02_' + s, 'wrist_' + s, tg, pole, this.len.ua, this.len.la);
       const tw = lerp(0.35, 1.15, fold) * k, fa = _g.subVectors(R['wrist_' + s], R['lowerarm01_' + s]).normalize();
       b['lowerarm02_' + s].quaternion.setFromAxisAngle(fa, tw * 0.6 * (k > 0 ? 1 : 1)); b['wrist_' + s].quaternion.setFromAxisAngle(fa, tw * 0.5).multiply(_q3.setFromEuler(_eu.set(0, -0.12 * k * fold, lerp(-0.05, 0.12, fold) * k)));
-      this.orientHand(s, k, 1 - cy * (man ? 0 : 1) * 0.6, fold);
-      const curl = lerp(0.24, k > 0 ? 0.15 : 0.19, fold);
+      this.orientHand(s, k, 1 - cy * (man || this.style.hold ? 0 : 1) * 0.6, fold);
+      const curl = this.style.hold?.[s].curl ?? lerp(0.24, k > 0 ? 0.15 : 0.19, fold);
       for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) { const q = b[`finger${f}-${j}_${s}`]; if (!q) continue; if (f === 1) q.rotation.set(0, -0.10 * k, -0.12 * k * (j > 1 ? 1 : .5)); else { const c = curl * (0.75 + f * 0.09) * (j === 1 ? 0.7 : 1); const ax = this.fingerAxis(s, f); q.quaternion.setFromAxisAngle(ax, -c * k); if (j === 1) q.quaternion.multiply(this.fc[s + f]); } }
     }
     // head and eyes: she notices whoever is watching
@@ -375,6 +377,7 @@ export class Figure {
     const b = this.b, R = this.rest, W = b['wrist_' + s], A = b['lowerarm02_' + s]; this.hb ||= {};
     const basis = (F, D) => { const X = F.clone().normalize(), Z = V().crossVectors(X, D).normalize(), Y = V().crossVectors(Z, X); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); };
     if (!this.hb[s]) { const F = V().subVectors(R['finger3-2_' + s], R['wrist_' + s]), ac = V().subVectors(R['finger2-1_' + s], R['finger5-1_' + s]), D = V().crossVectors(F, ac); if (D.x * k + D.y * 0.5 < 0) D.negate(); this.hb[s] = { rest: basis(F, D).invert(), fold: k > 0 ? basis(V(-0.90, -0.24, 0.10), V(-0.1, 0.55, 0.80)) : basis(V(0.86, -0.36, 0.06), V(0.18, 0.50, 0.85)), down: basis(V(k * 0.06, -0.97, 0.16), V(k * 0.93, 0.03, 0.30)), axis: V().subVectors(R['wrist_' + s], R['lowerarm01_' + s]).normalize() }; }
+    if (this.style.hold && !this.hb[s].held) { const h = this.style.hold[s]; this.hb[s].fold = basis(V(...h.F), V(...h.D)); this.hb[s].held = true; }
     const H = this.hb[s]; A.updateWorldMatrix(true, false); const want = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.yaw, 0)).multiply(new THREE.Quaternion().copy(H.down).slerp(H.fold, fold)).multiply(H.rest);
     const q = A.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want), t = q.x * H.axis.x + q.y * H.axis.y + q.z * H.axis.z, tw = new THREE.Quaternion(H.axis.x * t, H.axis.y * t, H.axis.z * t, q.w).normalize(), half = new THREE.Quaternion().slerp(tw, 0.5 * w);
     W.quaternion.slerp(half.clone().invert().multiply(q), w); A.quaternion.multiply(half);

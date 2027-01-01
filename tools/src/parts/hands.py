@@ -2,7 +2,7 @@
 wr=[jp(B['wrist'+s]['head']) for s in('.L','.R')];el=[jp(B['lowerarm01'+s]['head']) for s in('.L','.R')]
 def armT(X,s): a=el[s];d=wr[s]-a;return ((X-a)@d)/(d@d)
 nrmz=lambda a:a/(np.linalg.norm(a,axis=-1,keepdims=True)+1e-9)
-HC=dict(lisa=[.52,.31,.20],pearl=[.56,.335,.23],vincent=[.50,.275,.17],pareja=[.27,.125,.062])[WHO];HD=dict(lisa=.8,pearl=.55,vincent=1.5,pareja=1.1)[WHO]   # colour, how weathered
+HC=dict(cecilia=[.60,.38,.27],lisa=[.52,.31,.20],pearl=[.56,.335,.23],vincent=[.50,.275,.17],pareja=[.27,.125,.062])[WHO];HD=dict(cecilia=.5,lisa=.8,pearl=.55,vincent=1.5,pareja=1.1)[WHO]   # colour, how weathered
 for s,nm in enumerate('LR'):
     sg=1-2*s
     ids,Q,F=region(lambda q:(V[q][:,0]*sg).min()>2 and armT(V[q],s).min()>.80)
