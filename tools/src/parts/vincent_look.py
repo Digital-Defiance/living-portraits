@@ -12,3 +12,14 @@ sh=jp(B['upperarm01.L']['head']);clav=jp(B['clavicle.L']['head']);print('shoulde
 COL=(.10,.72)
 def neck_s(X):
     ax=np.abs(X[:,0]);t=1/(1+np.exp(-(X[:,2]-.05)/.22));return X[:,1]-((clav[1]+.10)*t+(clav[1]+.72)*(1-t)+1.3*.10*np.log1p(np.exp((ax-.66)/.10)))
+
+# his left ear is gone by the time of the 1889 portrait: relax it into the side of the head, healed
+el_=(V[:,0]>.60)&(((V[:,1]-C2[1]-.10)/.52)**2+((V[:,2]-(C2[2]-.97))/.36)**2<1)&(np.arange(len(V))<13380)
+Ed_=np.unique(np.sort(np.concatenate([np.c_[np.array([f[i] for f in BF]),np.array([f[(i+1)%4] for f in BF])] for i in range(4)]),1),axis=0)
+Ed_=Ed_[el_[Ed_[:,0]]|el_[Ed_[:,1]]];deg_=np.bincount(Ed_.ravel(),minlength=len(V))[el_]
+for it in range(2500):
+    ac_=np.zeros_like(V);np.add.at(ac_,Ed_[:,0],V[Ed_[:,1]]);np.add.at(ac_,Ed_[:,1],V[Ed_[:,0]]);V[el_]=ac_[el_]/deg_[:,None]
+BN=vnormals(V,BT);print('left ear vertices relaxed',el_.sum())
+def scar(v):    # a short, pale-pink healed seam where the ear was
+    y=v[:,1]-C2[1]-.08;z=v[:,2]-(C2[2]-.97)-.05*np.sin(y*11)
+    return np.exp(-(z/.055)**2-(y/.24)**4)*(v[:,0]>.55)

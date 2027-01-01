@@ -132,6 +132,7 @@ def bake(S=2048):
         ln2*=fr_;alb[...,0]-=ln2*3.0+un*3.2;alb[...,1]+=ln2*1.5+un*1.2;alb[...,2]-=un*2
         sun=np.exp(-(((X-L3[4])**2).sum(-1)/.10))+.5*ss_(ey+.1,ey+.7,X[...,1])*(ax<.7);alb[...,1]+=2.0*sun
         bd=vin.beard(X,C,L3);hl_=vin.hairline(X,C);sc_=1/(1+np.exp(-(X[...,1]-hl_+nz(4)*.02)/.05))*(X[...,1]>C[1]-.9);eb=np.zeros((S,S))
+        keep_=1-vin.ear(X,C);bd=bd*keep_;sc_=sc_*keep_
         for ids in((70,63,105,66,107),(300,293,334,296,336)):
             from scipy.interpolate import interp1d as I1
             bl_=I1(np.linspace(0,1,5),L3[list(ids)],axis=0)(np.linspace(0,1,60));sl=np.where((np.abs(X[...,1]-bl_[:,1].mean())<.2)&(np.sign(X[...,0])==np.sign(bl_[0,0]))&(X[...,2]>C[2]-.8));eb[sl]=np.maximum(eb[sl],np.exp(-(cKDTree(bl_).query(X[sl])[0]/.055)**2))

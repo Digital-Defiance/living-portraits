@@ -36,6 +36,9 @@ for ids,s in(((70,63,105,66,107),-1),((300,293,334,296,336),1)):
     J_=wob(190,.13);s_=np.sign(L3[ids[0]][0]);dE=lambda X,n,uu:tangent(np.c_[s_*(.35+.75*(1-u)),.55*u-.20*(1-u)+.1,0*u],n)+n*.09*(1-uu)+J_
     pt,nn=grow(P,N0,dE,rng.uniform(.06,.10,190),.002,.012);SETS.append((pt,nn,np.array([.17,.062,.020]),np.array([.24,.09,.03]),.0054))
 base=np.array([.50,.20,.08]);mHair=G.mat(name='hair',pbrMetallicRoughness=dict(baseColorFactor=[*base,1],metallicFactor=0,roughnessFactor=.45),doubleSided=True)
+def clear(s):   # drop any strand that would lie across an ear
+    k=~(vin.ear(s[0],C2,1.08)>.4).any(1);return (s[0][k],s[1][k],*s[2:])
+SETS=[clear(s) for s in SETS]
 W3=np.vstack([s[0] for s in SETS]);Nr=np.vstack([s[1] for s in SETS]);N=len(W3);t=np.linspace(0,1,KP);var=rng.uniform(.62,1.35,N);sun=rng.random(N)
 col=np.concatenate([(s[2]*(1-t[None,:,None])+s[3]*t[None,:,None])*np.ones((len(s[0]),1,1)) for s in SETS])*var[:,None,None];wd=np.concatenate([np.full(len(s[0]),s[4]) for s in SETS])*rng.uniform(.7,1.3,N)
 tan=np.gradient(W3,axis=1);tan/=np.linalg.norm(tan,axis=2,keepdims=True)+1e-9;bn=np.cross(tan,Nr);bn/=np.linalg.norm(bn,axis=2,keepdims=True)+1e-9

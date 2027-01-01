@@ -12,3 +12,7 @@ def beard(X,C,L):      # density 0..1; L = landmarks on the mesh
     lw=.255;lip=np.exp(-((np.abs(X[...,0])/lw)**4+((y-(m-.045))/.085)**4))*(a<50)       # the lips stay bare
     soul=1-.45*np.exp(-((np.abs(X[...,0])-.17)/.07)**2-((y-(m-.17))/.05)**2)
     return d*(1-np.clip(lip*1.6,0,1))*soul
+def ear(X,C,grow=1.0):  # 1 on and around the right ear, and on the smaller healed patch on the left
+    grow=np.where(X[...,0]>0,grow*.58,grow*.86)
+    q=((X[...,1]-C[1]-.10)/(.48*grow))**2+((X[...,2]-(C[2]-.97))/(.31*grow))**2
+    return (1-ss(.85,1.25,q))*(np.abs(X[...,0])>.66)
