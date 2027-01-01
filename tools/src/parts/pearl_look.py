@@ -1,11 +1,11 @@
 # ---------- the girl: colours, neckline
-IRIS=([.050,.043,.036],[.060,.050,.034])
+IRIS=([.050,.043,.036],[.060,.050,.034]);SCLERA=[.44,.40,.365]
 tJ=J('build/t_wool.jpg',nrm(gf(-np.abs(nz(S,(110,34)))*.8-np.abs(nz(S,(50,20)))*.3,5,mode='wrap')*13+nz(S,1.1)*.22,.7),88)
-mJak=G.mat(name='jacket',pbrMetallicRoughness=dict(baseColorFactor=[.33,.175,.042,1],metallicFactor=0,roughnessFactor=.82),normalTexture=dict(index=tJ,scale=.55),doubleSided=True)
+mJak=G.mat(name='jacket',pbrMetallicRoughness=dict(baseColorFactor=[.235,.125,.036,1],metallicFactor=0,roughnessFactor=.82),normalTexture=dict(index=tJ,scale=1.7),doubleSided=True)
 mBod=mSat=mUpper=mJak;PUFF=.74;CUFF=.012;CREASE=.42;LOOSE=(.23,170,.016);COL=(.34,.78)
 mGown=G.mat(name='gown',pbrMetallicRoughness=dict(baseColorFactor=[.030,.045,.085,1],metallicFactor=0,roughnessFactor=.82),normalTexture=dict(index=tG,scale=.5),doubleSided=True)
 mLinen=G.mat(name='linen',pbrMetallicRoughness=dict(baseColorFactor=[.74,.71,.64,1],metallicFactor=0,roughnessFactor=.85),normalTexture=dict(index=tG,scale=.18),doubleSided=True)
-mBlue=G.mat(name='turban',pbrMetallicRoughness=dict(baseColorFactor=[.095,.185,.43,1],metallicFactor=0,roughnessFactor=.72),normalTexture=dict(index=tG,scale=.22),doubleSided=True)
+mBlue=G.mat(name='turban',pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1],metallicFactor=0,roughnessFactor=.72),normalTexture=dict(index=tG,scale=.45),doubleSided=True)
 mTail=G.mat(name='tail',pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1],metallicFactor=0,roughnessFactor=.7),normalTexture=dict(index=tG,scale=.25),doubleSided=True)
 mPearl=G.mat(name='pearl',pbrMetallicRoughness=dict(baseColorFactor=[.80,.79,.76,1],metallicFactor=.35,roughnessFactor=.16))
 mGold=G.mat(name='gold',pbrMetallicRoughness=dict(baseColorFactor=[.75,.48,.16,1],metallicFactor=1,roughnessFactor=.3))

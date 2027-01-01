@@ -1,5 +1,5 @@
 # ---------- Cecilia: a square Milanese neckline, crimson wool, a blue mantle
-IRIS=([.085,.048,.020],[.110,.062,.024])
+IRIS=([.085,.050,.022],[.110,.066,.028]);SCLERA=[.36,.315,.275]
 sh=jp(B['upperarm01.L']['head']);clav=jp(B['clavicle.L']['head']);print('shoulder',sh,'clav',clav,'C2',C2)
 def neck_s(X):   # >0 = bare skin: wide and square in front, higher behind
     ax=np.abs(X[:,0]);t=1/(1+np.exp(-(X[:,2]-.05)/.26))
@@ -17,5 +17,5 @@ tB2=J('build/t_stripe.jpg',np.clip(st_,0,255).astype(np.uint8),92)
 mBod=G.mat(name='bodice',pbrMetallicRoughness=dict(baseColorTexture=dict(index=tB2),metallicFactor=0,roughnessFactor=.8),normalTexture=dict(index=tG,scale=.5),doubleSided=True)
 mGown=flat('gown',(.115,.012,.010),.82,tG,.5);mUpper=flat('bodice',(.16,.018,.014),.75,tG,.6);mSat=flat('satin',(.20,.028,.018),.55,tW,.7)
 mBlue=flat('coat',(.012,.062,.125),.7,tG,.35);mBead=flat('bead',(.006,.005,.005),.34);mBand=flat('band',(.012,.008,.006),.6)
-mHair=flat('hair',(.36,.20,.075),.45);mCap=flat('haircap',(.105,.055,.022),.8);mFur=G.mat(name='fur',pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.75),doubleSided=True)
+mHair=flat('hair',(.36,.23,.115),.5);mCap=flat('haircap',(.17,.105,.050),.8);mVeil=flat('veiledge',(.42,.29,.12),.6);mFur=G.mat(name='fur',pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.75),doubleSided=True)
 PUFF=.45;CUFF=.03;CREASE=.6;LOOSE=(.11,60,.02);COL=(.30,.70)

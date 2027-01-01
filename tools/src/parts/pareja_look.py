@@ -1,10 +1,10 @@
 # ---------- Juan de Pareja: colours, neckline
 import vin
-IRIS=([.050,.022,.010],[.045,.022,.008])
+IRIS=([.050,.024,.011],[.048,.024,.010]);SCLERA=[.31,.25,.205]
 tw=(np.sin(2*np.pi*(xx*160+yy*160))*.5+np.sin(2*np.pi*xx*320)*.25);crease=-np.abs(nz(S,(22,60)))*.7-np.abs(nz(S,(14,26)))*.35
 tC=J('build/t_wool.jpg',nrm(gf(crease,3,mode='wrap')*7+tw*.45+nz(S,1.2)*.35,.7),88)
 def cloth(name,c,r=.88,k=.5): return G.mat(name=name,pbrMetallicRoughness=dict(baseColorFactor=[*c,1],metallicFactor=0,roughnessFactor=r),normalTexture=dict(index=tC,scale=k),doubleSided=True)
-mCoat=cloth('coat',(.052,.056,.040));mVest=mCoat;mTrs=cloth('coat',(.030,.030,.026));mShirt=cloth('linen',(.74,.71,.62),r=.8,k=.3);mCloak=cloth('coat',(.038,.040,.028));mHose=cloth('coat',(.022,.022,.024),r=.75,k=.2);mStrap=cloth('leather',(.045,.022,.010),r=.6,k=.25)
+mCoat=cloth('coat',(.034,.036,.027));mVest=mCoat;mTrs=cloth('coat',(.030,.030,.026));mShirt=cloth('linen',(.50,.455,.37),r=.85,k=.3);mCloak=cloth('coat',(.026,.027,.020));mHose=cloth('coat',(.022,.022,.024),r=.75,k=.2);mStrap=cloth('leather',(.045,.022,.010),r=.6,k=.25)
 mBtn=G.mat(name='button',pbrMetallicRoughness=dict(baseColorFactor=[.028,.026,.022,1],metallicFactor=0,roughnessFactor=.4))
 mUpper=cloth('coat',(.020,.021,.020),r=.8);mGown=mSat=mCoat;PUFF=.66;CUFF=.0;CREASE=.55
 mShoe=G.mat(name='shoe',pbrMetallicRoughness=dict(baseColorFactor=[.035,.022,.014,1],metallicFactor=0,roughnessFactor=.55))

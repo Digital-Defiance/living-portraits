@@ -1,5 +1,5 @@
 # ---------- Dürer: brown wool, marten fur, slashed sleeves
-IRIS=([.085,.062,.028],[.115,.080,.034])
+IRIS=([.118,.094,.068],[.120,.082,.044]);SCLERA=[.29,.240,.200]
 tw=(np.sin(2*np.pi*(xx*160+yy*160))*.5+np.sin(2*np.pi*xx*320)*.25);crease=-np.abs(nz(S,(22,60)))*.7-np.abs(nz(S,(14,26)))*.35
 tC=J('build/t_wool.jpg',nrm(gf(crease,3,mode='wrap')*7+tw*.45+nz(S,1.2)*.35,.7),88)
 def cloth(name,c,r=.88,k=.5,tx=None):

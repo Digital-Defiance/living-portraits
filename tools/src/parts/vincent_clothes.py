@@ -14,7 +14,7 @@ edgek=lambda v:np.exp(np.minimum(neck_s(v),0)/.25)
 v,T,A=shell(lambda q:tors(q) and V[q][:,2].mean()>-.4,2,.07,16,edgek);P,T,_=clip(v,T,[np.zeros((len(v),1))],np.maximum(neck_s(v),waist+.9-v[:,1]));put('shirt',P,T,guv(P),mShirt)
 P,T,n,uv,JJ,WW=band(.13,2*np.pi-.13,.34,-.16,[.06,.085,.11,.12,.10],rip=.004);G.mesh('fig_collar',W2(P),T,n,uv,JJ,WW,mat=mShirt,skin=0)
 # waistcoat
-yv=waist+1.55
+yv=waist+1.85
 v,T,A=shell(lambda q:V[q][:,1].max()>waist-2.0 and np.abs(V[q][:,0]).max()<sh[0]+.9 and neck_s(V[q]).min()<.5 and Wf[q][:,arm_].sum(1).min()<.75 and V[q][:,2].mean()>-.5,2,.17,40,edgek);f_=np.sin(v[:,1]*5+np.abs(v[:,0])*3)*.5+np.sin(v[:,1]*9-np.abs(v[:,0])*6)*.3;v+=vnormals(v,T)*(f_*.018*np.clip(1-(v[:,1]-waist)/2,0,1))[:,None]
 ax=np.abs(v[:,0]);s=np.maximum.reduce([v[:,1]-(yv+ax*2.3),neck_s(v)+.05,(waist-.95+ax*.25)-v[:,1]]);P,T,_=clip(v,T,[np.zeros((len(v),1))],s);put('vest',P,T,guv(P),mVest);vt_=cKDTree(P[:,:2]*[1,1]);vP=P
 def knob(c,d,r):
@@ -22,7 +22,7 @@ def knob(c,d,r):
 def front(cloud,x,y): 
     m=(np.abs(cloud[:,0]-x)<.10)&(np.abs(cloud[:,1]-y)<.10)&(cloud[:,2]>0);return np.array([x,y,cloud[m][:,2].max() if m.any() else .9])
 X=[];T_=[]
-for y in np.linspace(yv-.16,waist-.70,6): a_,b_=knob(front(vP,.0,y)+[0,0,.012],np.array([0,.05,1.]),.062);T_.append(b_+sum(map(len,X)));X.append(a_)
+for y in np.linspace(yv-.16,waist-.70,7): a_,b_=knob(front(vP,.0,y)+[0,0,.012],np.array([0,.05,1.]),.062);T_.append(b_+sum(map(len,X)));X.append(a_)
 P=np.vstack(X);put('buttons',P,np.vstack(T_),None,mBtn)
 # coat: shoulders from the body, the rest as a hanging surface
 def aw_(X): i,w=near(X,6);return (Wf[i][:,:,arm_].sum(2)*w).sum(1)
@@ -68,6 +68,10 @@ for sg in(1,-1):
     idx=np.arange(len(P)).reshape(NT+1,NW+1);T=np.vstack([np.c_[idx[:-1,:-1].ravel(),idx[1:,:-1].ravel(),idx[1:,1:].ravel()],np.c_[idx[:-1,:-1].ravel(),idx[1:,1:].ravel(),idx[:-1,1:].ravel()]])
     if (vnormals(P,T)*_n).sum()<0: T=T[:,::-1]
     put('lapel_'+('L' if sg>0 else 'R'),P,T,P[:,:2]*.33,mCoat)
+    g_=P.reshape(NT+1,NW+1,3);o_=_n.reshape(NT+1,NW+1,3)[:,-1];e_=g_[:,-1]-g_[:,-4];e_/=np.linalg.norm(e_,axis=1,keepdims=True)+1e-9;f8=np.clip((1-np.arange(NT+1)/NT)*6,.15,1)[:,None]   # the dark blue line he drew round the lapel
+    E_=np.stack([g_[:,-1]-e_*.030*f8+o_*.012,g_[:,-1]+o_*.022,g_[:,-1]+e_*.016*f8+o_*.004],1).reshape(-1,3);ix=np.arange(len(E_)).reshape(NT+1,3);t8=np.vstack([np.c_[ix[:-1,:-1].ravel(),ix[1:,:-1].ravel(),ix[1:,1:].ravel()],np.c_[ix[:-1,:-1].ravel(),ix[1:,1:].ravel(),ix[:-1,1:].ravel()]])
+    if (vnormals(E_,t8)*np.repeat(o_,3,0)).sum()<0: t8=t8[:,::-1]
+    put('lapel_edge_'+('L' if sg>0 else 'R'),E_,t8,E_[:,:2]*.33,mEdge)
 v=V[bodyc];NT,NW=120,18;P=[]
 for j in range(NT+1):
     a=np.radians(38+(322-38)*j/NT);d=np.array([np.sin(a),0,np.cos(a)]);b_=np.cos(a)*.5+.5

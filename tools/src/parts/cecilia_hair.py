@@ -29,7 +29,7 @@ K=26;N=3400;pth=[];lane=rng2.uniform(0,1,N)**1.25;side=rng2.choice([-1,1],N)
 t=np.linspace(0,1,K+1)
 for n_ in range(N):
     k=lane[n_];s=side[n_];S0=part_dir(k*.92)
-    mid=ED(s*np.interp(k,[0,.12,.4,1],[48,62,85,150]),np.interp(k,[0,.12,.4,1],[13,0,-8,2]))
+    mid=ED(s*np.interp(k,[0,.12,.4,1],[49,62,85,150]),np.interp(k,[0,.12,.4,1],[10,0,-8,2]))
     low=ED(s*np.interp(k,[0,.12,.4,1],[66,85,125,168]),np.interp(k,[0,.12,.4,1],[-22,-26,-30,-22]))
     end=ED(s*175,-36+rng2.uniform(-4,4))
     P4=np.array([S0,unit(mid*1.25-(S0+low)*.125),unit(low),end])
@@ -46,26 +46,27 @@ def ribbons(W3,Nr,wid):
     b0=(np.arange(N)[:,None]*K1*2+np.arange(K1-1)[None]*2).ravel();T=np.vstack([np.c_[b0,b0+2,b0+1],np.c_[b0+1,b0+2,b0+3]]);return P,T,n,tg
 # the ends of the side hair, brought forward along the jaw and under the chin
 jaw=[];chin=lp[152]
-for n_ in range(420):
-    s=(-1)**n_;u0=rng2.uniform(0,1)
-    pts=np.array([o0+ED(s*62,-2-14*u0)*(headR(ED(s*62,-2-14*u0))+.04),
-                  o0+ED(s*(58-6*u0),-26-8*u0)*(headR(ED(s*58,-30))+.05),
-                  (lp[172 if s<0 else 397]*.9+chin*.1)+[0,-.01-.04*u0,-.06*u0],
-                  (lp[150 if s<0 else 379])+[0,-.03-.045*u0,-.06*u0],
-                  chin+[-s*.06,-.05-.05*u0,-.09*u0]])
-    jaw.append(CubicSpline(np.linspace(0,1,5),pts)(t))
+NJ=2400
+for n_ in range(NJ):   # one broad smooth sheet: over the temple and the cheek, along the jaw and under the chin
+    s=(-1)**n_;u0=rng2.uniform(0,1)**1.2;a_=58+46*u0
+    S0=part_dir(.02+.42*u0);at=lambda a,e:o0+ED(s*a,e)*(headR(ED(s*a,e))+.045)
+    pts=np.array([o0+S0*(headR(S0)+.035),at(46+21*u0,16+14*u0),at(a_-5,2),at(a_-1,-18),
+                  lp[172 if s<0 else 397]+[s*.05*u0,-.02-.16*u0,-.05-.42*u0],
+                  lp[150 if s<0 else 379]+[0,-.045-.05*u0,-.04-.42*u0],
+                  chin+[-s*.05,-.055-.035*u0,-.06-.42*u0]])
+    jaw.append(CubicSpline(np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]/np.linalg.norm(np.diff(pts,axis=0),axis=1).sum(),pts)(t))
 J3=np.array(jaw)
 # from the cheek down it lies ON the skin: pull it in as well as out
 def skin(X,h):
     d,i=bt.query(X,k=8);i=bv[i];w=1/(d+.03)**2;w/=w.sum(1,keepdims=True);p=(V[i]*w[...,None]).sum(1);n=(BN[i]*w[...,None]).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True);return X+n*(h-((X-p)*n).sum(1))[:,None],n
-on=ss_(.12,.42,t)[None,:,None];hh=.024+.012*rng2.uniform(0,1,(420,1,1))
+on=ss_(.38,.62,t)[None,:,None];hh=.022+.022*rng2.uniform(0,1,(NJ,1,1))
 for _ in range(3):
-    Q_=np.stack([skin(J3[i],float(hh[i,0,0]))[0] for i in range(420)]);J3=J3*(1-on)+Q_*on
+    Q_=np.stack([skin(J3[i],float(hh[i,0,0]))[0] for i in range(NJ)]);J3=J3*(1-on)+Q_*on
     J3[:,1:-1]=.5*J3[:,1:-1]+.25*(J3[:,2:]+J3[:,:-2])
 X,nr=push(J3.reshape(-1,3),.022);J3=X.reshape(J3.shape);Jn=nr.reshape(J3.shape)
-P1,T1,n1,t1=ribbons(W3,Nr,.0098);P2,T2,n2,t2=ribbons(J3,Jn,.0055);P=np.vstack([P1,P2]);T=np.vstack([T1,T2+len(P1)]);n=np.vstack([n1,n2]);tg=np.vstack([t1,t2])
-var=np.r_[np.repeat(rng2.uniform(.7,1.3,N),(K+1)*2),np.repeat(rng2.uniform(.8,1.15,420),(K+1)*2)]
-col=np.c_[np.clip(np.array([.36,.205,.080])*var[:,None]/[.62,.40,.18],0,1),np.ones(len(P))]
+P1,T1,n1,t1=ribbons(W3,Nr,.0098);P2,T2,n2,t2=ribbons(J3,Jn,.0105);P=np.vstack([P1,P2]);T=np.vstack([T1,T2+len(P1)]);n=np.vstack([n1,n2]);tg=np.vstack([t1,t2])
+var=np.r_[np.repeat(rng2.uniform(.7,1.3,N),(K+1)*2),np.repeat(rng2.uniform(.7,1.25,NJ),(K+1)*2)]
+col=np.c_[np.clip(np.array([.47,.285,.120])*var[:,None]/[.62,.40,.18],0,1),np.ones(len(P))]
 def head_w(P):
     wh=np.clip((P[:,1]-(C2[1]-1.9))/1.0,0,1);return np.tile([JI['head'],JI['spine01'],0,0],(len(P),1)),np.c_[wh,1-wh,0*wh,0*wh]
 JJ,WW=head_w(P);G.mesh('fig_hair',W2(P),T,n,None,JJ,WW,col=col,tan=tg,mat=mHair,skin=0,extras=dict(pts=K+1));print('hair',len(P))
@@ -96,6 +97,10 @@ el=gf(el[:-1],9,mode='wrap');el=np.r_[el,el[:1]]
 r=outer(dirs(az,el))[:-1];r=gf(mf(r,5,mode='wrap'),5,mode='wrap');r=np.r_[r,r[:1]]
 P,T=tube(o0+dirs(az,el)*(r+.010)[:,None],.009,8)
 JJ,WW=head_w(P);G.mesh('fig_fillet',W2(P),T,vnormals(P,T),None,JJ,WW,mat=mBand,skin=0)
+# the edge of her gauze veil, a fine golden scalloped line just above the brows; it passes under the hair
+az=np.linspace(-1.12,1.12,420);yv=lp[9][1]*.72+lp[151][1]*.28-.02*(1-np.cos(az))+.007*np.abs(np.sin(az*46));el=np.full(420,.3)
+for _ in range(8): el=np.arcsin(np.clip((yv-o0[1])/headR(dirs(az,el)),-1,1))
+Pv,_n=skin(o0+dirs(az,el)*headR(dirs(az,el))[:,None],.008);P,T=tube(Pv,.0062,6);JJ,WW=head_w(P);G.mesh('fig_veiledge',W2(P),T,vnormals(P,T),None,JJ,WW,mat=mVeil,skin=0)
 # the long tail down her back, wound with ribbon
 start=o0+ED(180,-33)*(headR(ED(180,-33))+.10)
 def back_z(y,x):

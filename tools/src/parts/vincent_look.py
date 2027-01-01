@@ -1,12 +1,13 @@
 # ---------- Vincent: colours, neckline
 import vin
-IRIS=([.060,.105,.090],[.085,.080,.030])
+IRIS=([.060,.100,.088],[.085,.080,.032]);SCLERA=[.34,.295,.245]
 tw=(np.sin(2*np.pi*(xx*160+yy*160))*.5+np.sin(2*np.pi*xx*320)*.25);crease=-np.abs(nz(S,(22,60)))*.7-np.abs(nz(S,(14,26)))*.35
 tC=J('build/t_wool.jpg',nrm(gf(crease,3,mode='wrap')*7+tw*.45+nz(S,1.2)*.35,.7),88)
 def cloth(name,c,r=.88,k=.5): return G.mat(name=name,pbrMetallicRoughness=dict(baseColorFactor=[*c,1],metallicFactor=0,roughnessFactor=r),normalTexture=dict(index=tC,scale=k),doubleSided=True)
-mCoat=cloth('coat',(.105,.155,.165));mVest=cloth('coat',(.090,.135,.140),k=.35);mTrs=cloth('coat',(.075,.095,.115));mShirt=cloth('linen',(.70,.68,.60),k=.3)
+mCoat=cloth('coat',(.105,.155,.165),k=.26);mVest=cloth('coat',(.090,.135,.140),k=.22);mTrs=cloth('coat',(.085,.120,.135),k=.26);mShirt=cloth('linen',(.70,.68,.60),k=.3)
+mEdge=cloth('coat',(.022,.045,.115),k=.15)
 mBtn=G.mat(name='button',pbrMetallicRoughness=dict(baseColorFactor=[.06,.085,.10,1],metallicFactor=0,roughnessFactor=.4))
-mGown=mSat=mUpper=mCoat;PUFF=.66;CUFF=.0;CREASE=.55
+mGown=mSat=mUpper=mCoat;PUFF=.66;CUFF=.0;CREASE=.38
 mShoe=G.mat(name='shoe',pbrMetallicRoughness=dict(baseColorFactor=[.035,.022,.014,1],metallicFactor=0,roughnessFactor=.55))
 sh=jp(B['upperarm01.L']['head']);clav=jp(B['clavicle.L']['head']);print('shoulder',sh,'clav',clav,'C2',C2)
 COL=(.10,.72)

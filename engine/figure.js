@@ -91,14 +91,14 @@ function hairify(m, u) {
 function growHair(mesh, hi) {
   const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
   const R = mesh.userData.pts || 27, short = R < 20; // points per strand, as written by the build; short hair keeps its own length
-  const S = P.count / (R * 2) | 0, M = short ? (hi ? 12 : 9) : hi ? 40 : 30, kids = hi ? 2 : 1.35; let sd = 5; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), ga = () => (rn() + rn() + rn() - 1.5) * 1.15;
+  const S = P.count / (R * 2) | 0, M = short ? (hi ? 12 : 9) : Math.max(hi ? 40 : 30, R > 50 ? Math.round(R * (hi ? 1.25 : 0.8)) : 0), snug = mesh.userData.snug ?? 1, kids = hi ? 2 : 1.35; let sd = 5; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), ga = () => (rn() + rn() + rn() - 1.5) * 1.15;
   const jobs = []; for (let s = 0; s < S; s++) { const b = s * R * 2, y = P.getY(b), z = P.getZ(b); jobs.push([s, 0]); if (rn() < kids - 1 + 0.001) jobs.push([s, 1]); if (!short && z > 0.075 && y > 1.45 && rn() < (hi ? 0.95 : 0.6)) jobs.push([s, 2]); }
   const n = jobs.length * M * 2, pos = new Float32Array(n * 3), nor = new Int16Array(n * 3), tan = new Int16Array(n * 4), col = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = new Uint32Array(jobs.length * (M - 1) * 6);
   const c = Array.from({ length: R }, () => V()), w = new Float32Array(R), nn = Array.from({ length: R }, () => V()), a = V(), b = V(), p = V(), t = V(), q = V(), bn = V(), prev = V(); let v = 0, ii = 0;
   const cr = (o, f) => { const i = Math.min(R - 2, Math.floor(f)), u = f - i, A = c[Math.max(0, i - 1)], B = c[i], D = c[i + 1], E = c[Math.min(R - 1, i + 2)], u2 = u * u, u3 = u2 * u; const w0 = (-u3 + 2 * u2 - u) / 2, w1 = (3 * u3 - 5 * u2 + 2) / 2, w2 = (-3 * u3 + 4 * u2 + u) / 2, w3 = (u3 - u2) / 2; return o.set(0, 0, 0).addScaledVector(A, w0).addScaledVector(B, w1).addScaledVector(D, w2).addScaledVector(E, w3); };
   for (const [s, kind] of jobs) {
     const o = s * R * 2; for (let i = 0; i < R; i++) { a.fromBufferAttribute(P, o + i * 2); b.fromBufferAttribute(P, o + i * 2 + 1); c[i].copy(a).add(b).multiplyScalar(0.5); w[i] = a.distanceTo(b) * 0.5; nn[i].fromBufferAttribute(N, o + i * 2).normalize(); }
-    const len = kind === 2 ? 0.05 + rn() * 0.14 : 1, off = kind ? ga() * 0.0042 : 0, lift = kind === 1 ? Math.abs(ga()) * 0.0022 : 0, back = kind === 2 ? 0.0015 + rn() * 0.0065 : 0, thin = kind === 2 ? 0.32 : hi ? 0.60 : 0.80, shade = kind ? 0.75 + rn() * 0.6 : 1, wa = kind ? rn() * 0.0022 : 0.0006, wf = 5 + rn() * 8, wp = rn() * 6.28;
+    const len = kind === 2 ? 0.05 + rn() * 0.14 : 1, off = kind ? ga() * 0.0042 * snug : 0, lift = kind === 1 ? Math.abs(ga()) * 0.0022 : 0, back = kind === 2 ? 0.0015 + rn() * 0.0065 : 0, thin = kind === 2 ? 0.32 : hi ? 0.60 : 0.80, shade = kind ? 0.75 + rn() * 0.6 : 1, wa = kind ? rn() * 0.0022 : 0.0006, wf = 5 + rn() * 8, wp = rn() * 6.28;
     for (let k = 0; k < M; k++) {
       const u = k / (M - 1), f = u * len * (R - 1), i = Math.min(R - 2, Math.floor(f)), e = f - i; cr(p, f); cr(q, Math.min(R - 1, f + 0.05)); cr(t, Math.max(0, f - 0.05)); t.subVectors(q, t).normalize(); const nm = a.copy(nn[i]).lerp(nn[i + 1], e).addScaledVector(t, 0).normalize(); bn.crossVectors(t, nm).normalize();
       p.addScaledVector(bn, off * (0.45 + 0.55 * u) + Math.sin(u * wf + wp) * wa * u).addScaledVector(nm, lift * Math.min(1, u * 4) + (kind === 2 ? 0.0006 : 0)); if (back) p.addScaledVector(t, -back * (1 - u));
@@ -113,7 +113,7 @@ function growHair(mesh, hi) {
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); G.setAttribute('tangent', new THREE.BufferAttribute(tan, 4, true)); G.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G.setIndex(new THREE.BufferAttribute(idx, 1));
   const m = new THREE.SkinnedMesh(G, mesh.material); m.name = 'fig_hair_fine'; m.bind(mesh.skeleton, mesh.bindMatrix); m.frustumCulled = false; m.receiveShadow = true; mesh.parent.add(m);
   // the coarse strands stay only to cast the shadow
-  mesh.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); mesh.castShadow = true; g.setDrawRange(0, Math.floor(S * 0.5) * (R - 1) * 6); return m;
+  mesh.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: snug < 1 ? THREE.DoubleSide : THREE.FrontSide }); mesh.castShadow = true; g.setDrawRange(0, Math.floor(S * (snug < 1 ? 1 : 0.5)) * (R - 1) * 6); return m;
 }
 
 // ---- skirt: position based cloth, resampled into a dense pleated surface ----
@@ -333,7 +333,7 @@ export class Figure {
       const walkP = _t.set(SH.x + k * (man ? 0.075 : 0.095), SH.y - (man ? this.reach : 0.475) + 0.012 * Math.abs(sw), 0.045 + -sw * (0.125 + 0.1 * run)), foldP = k > 0 ? _u.set(0.022, SH.y - 0.345 + breathe * 0.002, 0.205) : _u.set(-0.03, SH.y - 0.315 + breathe * 0.002, 0.262);
       const hd = this.style.hold?.[s], hold = hd ? (hd.idle ? this.idle : 1) : 0, curt = _v.set(SH.x + k * 0.20, SH.y - 0.44, 0.03), fold = hd ? hold * (1 - cy) : man ? 0 : this.idle * (1 - cy);
       if (hd) foldP.set(...hd.p).add(R.spine01);   // a hand the portrait keeps occupied
-      foldP.y += 0.125 * this.pose; foldP.z += 0.02 * this.pose; walkP.lerp(foldP, fold * fold * (3 - 2 * fold)).lerp(curt, man || hd ? 0 : cy);
+      if (!hd || hd.idle) { foldP.y += 0.125 * this.pose; foldP.z += 0.02 * this.pose; } walkP.lerp(foldP, fold * fold * (3 - 2 * fold)).lerp(curt, man || hd ? 0 : cy);
       const tg = walkP.applyMatrix4(b.spine01.matrixWorld.clone().multiply(_m.makeTranslation(-R.spine01.x, -R.spine01.y, -R.spine01.z)));
       const pole = _p.copy(side).multiplyScalar(k * lerp(0.55, 0.9, fold)).addScaledVector(fwd, -0.9).add(_v.set(0, -0.35 * fold, 0));
       this.ik('upperarm01_' + s, 'upperarm02_' + s, 'lowerarm01_' + s, 'lowerarm02_' + s, 'wrist_' + s, tg, pole, this.len.ua, this.len.la);

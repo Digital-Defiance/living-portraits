@@ -14,8 +14,8 @@ NA,NY=130,90;yt=clav[1]+.20;yb2=waist-1.3;P=[];h=[]
 for j in range(NY+1):
     t_=j/NY;y=yt+(yb2-yt)*t_
     for i in range(NA+1):
-        s=i/NA;a=np.radians(52+(222-52)*s);fold=(.09*np.sin(s*19+y*1.1)+.05*np.sin(s*39-y*2))*(.15+t_)
-        r=1.5+.55*t_+fold;P.append([np.sin(a)*r,y-.35*s**2*(1-t_)-.15*(1-s)**3*(1-t_),np.cos(a)*r*.8]);h.append(.22+.13*(1-t_)**3+.55*t_*t_+fold*.8)
+        s=i/NA;a=np.radians(52+(222-52)*s);fold=(.09*np.sin(s*19+y*1.1)+.05*np.sin(s*39-y*2))*(.35+t_)
+        r=1.5+.55*t_+fold;P.append([np.sin(a)*r,y-.35*s**2*(1-t_)-.15*(1-s)**3*(1-t_),np.cos(a)*r*.8]);h.append(.10+.05*(1-t_)**3+.55*t_*t_+fold*(.9+.5*(1-t_)))
 P=np.array(P);h=np.array(h);T=grid(P,NY,NA);Q_=P.copy()
 for _ in range(4): Q_,_n=onto(Q_,h)
 w_=np.clip((P[:,1]-(waist-.2))/1.3,0,1)[:,None];P=Q_*w_+P*(1-w_);A=adj_(T,len(P))
@@ -36,14 +36,14 @@ def front_z(y,x=0.):
 zf=max(front_z(clav[1]-2.0,.5),front_z(clav[1]-2.6,0),front_z(waist-.1,0))
 def spl(pts,n=90): pts=np.array(pts,float);d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))];return CubicSpline(d/d[-1],pts,bc_type='natural')(np.linspace(0,1,n)),d/d[-1]
 c0=clav[1]
-body=[[-1.55,c0-3.25,zf-.05],[-1.05,c0-3.00,zf+.38],[-.40,c0-2.92,zf+.58],[.15,c0-2.62,zf+.58],[.42,c0-2.15,zf+.50],[.46,c0-1.72,zf+.47],[.66,c0-1.44,zf+.55],[.92,c0-1.48,zf+.68],[1.12,c0-1.60,zf+.76]]
-rads=[.17,.36,.41,.38,.30,.215,.275,.17,.055]
+body=[[-1.55,c0-3.25,zf-.05],[-1.05,c0-3.00,zf+.38],[-.40,c0-2.92,zf+.58],[.15,c0-2.62,zf+.58],[.42,c0-2.15,zf+.50],[.46,c0-1.72,zf+.47],[.66,c0-1.42,zf+.55],[1.00,c0-1.52,zf+.72],[1.26,c0-1.66,zf+.83]]
+rads=[.19,.40,.46,.43,.35,.27,.30,.215,.10]
 path,par_=spl(body,150);rad=CubicSpline(par_,rads,bc_type='natural')(np.linspace(0,1,150));rad=np.maximum(rad,.03)
 meshes=[]
 def add_(P,T,col,flow):
     n=vnormals(P,T);c=P.mean(0)
     meshes.append((P,T,n,np.broadcast_to(col,(len(P),3)).copy(),np.broadcast_to(flow,(len(P),3)).copy()))
-white=np.array([.68,.60,.46])
+white=np.array([.60,.50,.35])
 def sweep(path,rad,m=28,col=white,ref=(0,0,1)):
     P,T=tube(path,rad,m,ref);tn=np.gradient(path,axis=0);tn/=np.linalg.norm(tn,axis=1,keepdims=True)
     if (vnormals(P,T)*(P-np.repeat(path,m+1,0))).sum()<0: T=T[:,::-1]
@@ -65,12 +65,13 @@ for c,d in paw:
         tip=c+d*.16+a*i*.045;sweep(spl([c,c+d*.09+a*i*.035,tip],12)[0],np.linspace(.06,.032,12),8);ball(tip+d*.03,.017,np.array([.20,.14,.10]))
 limb([[-1.40,c0-3.20,zf],[-1.62,c0-3.65,zf-.25],[-1.55,c0-4.10,zf-.35]],[.17,.13,.05])
 hd=np.array([.66,c0-1.44,zf+.55]);fw=unit(np.array([.46,-.16,.21]));up=unit(np.array([0,1.,0])-fw*fw[1]);rt=unit(np.cross(fw,up))
-ball(hd+fw*.02,.285,white,[rt*.98,up*.92,fw*1.08],flow=-fw)
+ball(hd+fw*.05,.30,white,[rt*.98,up*.86,fw*1.28],flow=-fw)
 for s in(-1,1):
-    ec=hd+up*.235+rt*s*.185-fw*.06;ball(ec,.12,white,[rt*.95,up*1.05,fw*.42],flow=up,m=12);ball(ec+fw*.040+up*.004,.076,np.array([.46,.27,.20]),[rt*.9,up,fw*.3],m=10)
-    ey=hd+fw*.255+up*.07+rt*s*.165;ball(ey,.052,np.array([.035,.018,.008]),m=12);ball(ey+fw*.035+up*.018+rt*s*.012,.009,np.array([.9,.9,.9]),m=6)
+    ec=hd+up*.195+rt*s*.225-fw*.12;ball(ec,.098,white,[rt*.95,up*1.05,fw*.42],flow=up,m=12);ball(ec+fw*.034+up*.004,.060,np.array([.46,.27,.20]),[rt*.9,up,fw*.3],m=10)
+    dr=unit(fw*.70+up*.36+rt*s*.62);qa=np.vstack([m_[0] for m_ in meshes])-hd;ra=np.linalg.norm(qa,axis=1);ey=hd+dr*(ra[(qa@dr)/(ra+1e-9)>.985].max()-.006)   # set into the surface of the head, wherever that is
+    ball(ey-dr*.012,.062,np.array([.30,.20,.13]),m=12);ball(ey,.054,np.array([.035,.018,.008]),m=12);ball(ey+dr*.046+up*.022,.011,np.array([.9,.9,.9]),m=6)
     for j in range(6):
-        o=hd+fw*.40+rt*s*.075-up*.06;e=o+rt*s*(.28+.02*j)+up*(.10-.045*j)+fw*.02*j;sweep(spl([o,(o+e)/2+up*.015,e],10)[0],np.linspace(.0026,.0006,10),5,np.array([.85,.82,.74]))
+        o=hd+fw*.60+rt*s*.10-up*.05;e=o+rt*s*(.28+.02*j)+up*(.10-.045*j)+fw*.02*j;sweep(spl([o,(o+e)/2+up*.015,e],10)[0],np.linspace(.0026,.0006,10),5,np.array([.85,.82,.74]))
 ball(path[-1]+fw*.008,.052,np.array([.10,.055,.045]),m=10)
 for s in(-1,1): ball(path[-1]+fw*.045+rt*s*.022-up*.008,.012,np.array([.02,.008,.006]),m=8)
 sweep(spl([path[-1]-up*.075,path[-8]-up*.10+rt*.13,path[-20]-up*.07+rt*.22],14)[0],np.full(14,.008),6,np.array([.14,.07,.055]))
@@ -81,9 +82,9 @@ for P,T,n,c,fl in meshes: Ps.append(P);Ts.append(T+off);Ns.append(n);Cs.append(c
 rf=np.random.default_rng(5)
 for m_ in meshes:   # the coat is never one flat white
     P_,c_=m_[0],m_[3]
-    if c_[0,0]>.6 and c_[0,1]>.5: c_*=(1+.07*np.sin(P_[:,0]*23+3*np.sin(P_[:,1]*17))*np.sin(P_[:,2]*29+P_[:,1]*13)+rf.normal(0,.045,len(P_))-.06*np.clip((clav[1]-2.6-P_[:,1])/.8,0,1))[:,None]
+    if c_[0,0]>.55 and c_[0,1]>.45: c_*=(1+.07*np.sin(P_[:,0]*23+3*np.sin(P_[:,1]*17))*np.sin(P_[:,2]*29+P_[:,1]*13)+rf.normal(0,.045,len(P_))-.06*np.clip((clav[1]-2.6-P_[:,1])/.8,0,1))[:,None]
 Cs=[m_[3] for m_ in meshes]
-furred=[m_ for m_ in meshes if m_[3][0,0]>.6 and m_[3][0,1]>.6]
+furred=[m_ for m_ in meshes if m_[3][0,0]>.5 and m_[3][0,1]>.4]
 tri=[(m_,m_[1]) for m_ in furred];areas=[np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1) for (P,T,n,c,fl),_ in tri];tot=sum(a.sum() for a in areas)
 for ((P,T,n,c,fl),_),a in zip(tri,areas):
     k=int(48000*a.sum()/tot)

@@ -14,7 +14,7 @@ IR=globals().get('IRIS',([.105,.043,.016],[.10,.05,.012]))
 iris=np.array(IR[0])*(.45+.95*fib[...,None])*(1-.45*q_[...,None]**3)+np.array(IR[1])*np.exp(-((q_-.42)/.13)**2)[...,None]*(.5+.8*vn(70,4))[...,None]
 limb=np.clip((q_-.80)/.2,0,1)[...,None];iris=iris*(1-.85*limb)
 pup=1/(1+np.exp((q_-.36-.02*vn(40,6))/.018));iris*=(1-pup)[...,None]
-scl=np.array([.52,.475,.44])*(1-.13*np.clip((rr_-.5)*2,0,1)[...,None]);vein=np.clip(np.abs(gf(rng.standard_normal((E_,E_)),7)*30)*-1+.12,0,1)*np.clip((rr_-.62)*3,0,1);scl=scl-vein[...,None]*np.array([.1,.6,.6]);scl=scl*np.array([1,.975,.95])
+scl=np.array(globals().get('SCLERA',[.52,.475,.44]))*(1-.13*np.clip((rr_-.5)*2,0,1)[...,None]);vein=np.clip(np.abs(gf(rng.standard_normal((E_,E_)),7)*30)*-1+.12,0,1)*np.clip((rr_-.62)*3,0,1);scl=scl-vein[...,None]*np.array([.1,.6,.6]);scl=scl*np.array([1,.975,.95])
 w_=1/(1+np.exp((rr_-ir)/.012));et=scl*(1-w_[...,None])+iris*w_[...,None]
 et*=(1-.55*np.clip((ey-.12)/.45,0,1)**1.2)[...,None]*(1-.2*np.clip((-ey-.3)/.4,0,1))[...,None]
 et=np.where(et<=.0031308,et*12.92,1.055*np.clip(et,1e-6,1)**(1/2.4)-.055)

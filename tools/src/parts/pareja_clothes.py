@@ -56,7 +56,7 @@ def onto(X,h):
     d,i=cT.query(X,k=10);w=1/(d+.04)**2;w/=w.sum(1,keepdims=True);p=(coatP[i]*w[...,None]).sum(1);n=(cN[i]*w[...,None]).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True);return X+n*(h-((X-p)*n).sum(1))[:,None],n
 def grid(P,NT,NW):
     idx=np.arange(len(P)).reshape(NT+1,NW+1);return np.vstack([np.c_[idx[:-1,:-1].ravel(),idx[1:,:-1].ravel(),idx[1:,1:].ravel()],np.c_[idx[:-1,:-1].ravel(),idx[1:,1:].ravel(),idx[:-1,1:].ravel()]])
-NT,NW=220,26;P=[];h=[]
+NT,NW=460,26;P=[];h=[]
 for j in range(NT+1):
     a=np.radians(7+346*j/NT);d=np.array([np.sin(a),0,np.cos(a)]);b_=np.cos(a)*.5+.5;side=np.sin(a)**2
     tooth=1-abs((j*38/NT)%1*2-1);reach=1.02+.62*side+.06*b_+.15*tooth**1.4;under=np.clip((np.sin(a)-.55)/.25,0,1)*np.clip((.75-np.cos(a))/.4,0,1);reach=reach*(1-under)+min(reach,1.12)*under
@@ -68,6 +68,9 @@ for it in range(7):
     P,_n=onto(P,h)
     if it<6:
         for _ in range(2): P+=(A@P-P)*.35
+# the torn-looking lace edge: uneven points, cut after the smoothing so they stay crisp
+Q_=P.reshape(NT+1,NW+1,3);q_=np.arange(NT+1)/NT;ph_=q_*47+.9*np.sin(q_*31)+.5*np.sin(q_*73+1);tri_=1-np.abs((ph_%1)*2-1);cut_=.20*tri_**.8*(.65+.35*np.sin(q_*57+2))+.035*(1-np.abs(((ph_*3)%1)*2-1))-.06
+e_=Q_[:,-1]-Q_[:,-7];e_/=np.linalg.norm(e_,axis=1,keepdims=True)+1e-9;u_=np.clip((np.arange(NW+1)/NW-.72)/.28,0,1)**1.2;P=(Q_+e_[:,None]*(cut_[:,None]*u_[None])[...,None]).reshape(-1,3)
 T=grid(P,NT,NW)
 if (vnormals(P,T)*_n).sum()<0: T=T[:,::-1]
 put('collar',P,T,P[:,[0,1]]*.5,mShirt)
@@ -75,9 +78,9 @@ put('collar',P,T,P[:,[0,1]]*.5,mShirt)
 NT,NW=80,8;P=[]
 for j in range(NT+1):
     t_=j/NT;x=.86-1.55*t_;y=(clav[1]-.35)*(1-t_)+(waist-.35)*t_
-    for i in range(NW+1): P.append([x+.17*(i/NW-.5),y+.17*(i/NW-.5),1.3])
+    for i in range(NW+1): P.append([x+.30*(i/NW-.5),y+.30*(i/NW-.5),1.3])
 P=np.array(P)
-for _ in range(5): P,_n=onto(P,.15)
+for _ in range(5): P,_n=onto(P,.20)
 T=grid(P,NT,NW)
 if (vnormals(P,T)*_n).sum()<0: T=T[:,::-1]
 put('strap',P,T,P[:,:2]*.6,mStrap)
@@ -85,8 +88,8 @@ NA,NY=130,110;yt=clav[1]+.22;yb2=hipy-2.0;P=[];h=[]
 for j in range(NY+1):
     t_=j/NY;y=yt+(yb2-yt)*t_
     for i in range(NA+1):
-        s=i/NA;a=np.radians(38+(232-38)*s);low=np.clip((waist+.9-y)/1.8,0,1);fold=(.13*np.sin(s*21+y*.9)+.07*np.sin(s*43-y*1.7))*(.15+t_)
-        r=1.75+.45*t_+fold;P.append([np.sin(a)*r,y-.55*s**2*(1-t_)-.25*(1-s)**3*(1-t_),np.cos(a)*r*.78]);h.append(.40+.20*max(0,1-t_*3)+1.1*t_*low+fold*.9)
+        s=i/NA;a=np.radians(38+(232-38)*s);low=np.clip((waist+.9-y)/1.8,0,1);fold=(.13*np.sin(s*21+y*.9)+.07*np.sin(s*43-y*1.7))*(.32+t_)
+        r=1.75+.45*t_+fold;P.append([np.sin(a)*r,y-.55*s**2*(1-t_)-.25*(1-s)**3*(1-t_),np.cos(a)*r*.78]);h.append(.20+.05*max(0,1-t_*3)+1.1*t_*low+fold*1.1)
 P=np.array(P);h=np.array(h);T=grid(P,NY,NA)
 Q_=P.copy()
 for _ in range(4): Q_,_n=onto(Q_,h)

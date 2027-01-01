@@ -29,6 +29,7 @@ mSat=G.mat(name='satin',pbrMetallicRoughness=dict(baseColorFactor=[.36,.165,.035
 mShawl=G.mat(name='shawl',pbrMetallicRoughness=dict(baseColorFactor=[.085,.075,.04,1],metallicFactor=0,roughnessFactor=.7),normalTexture=dict(index=tG,scale=.4),doubleSided=True)
 mVeil=G.mat(name='veil',pbrMetallicRoughness=dict(baseColorFactor=[.03,.017,.008,.16],metallicFactor=0,roughnessFactor=.6),alphaMode='BLEND',doubleSided=True)
 mHair=G.mat(name='hair',pbrMetallicRoughness=dict(baseColorFactor=[.15,.055,.024,1],metallicFactor=0,roughnessFactor=.45),doubleSided=True)
-mCap=G.mat(name='haircap',pbrMetallicRoughness=dict(baseColorFactor=[.018,.008,.004,1],metallicFactor=0,roughnessFactor=.8),doubleSided=True)
+mCap=G.mat(name='haircap',pbrMetallicRoughness=dict(baseColorFactor=[.040,.018,.0085,1] if WHO=='lisa' else [.018,.008,.004,1],metallicFactor=0,roughnessFactor=.62 if WHO=='lisa' else .8),doubleSided=True)
+SCLERA=[.43,.38,.32] if WHO=='lisa' else None
 mLash=G.mat(name='lash',pbrMetallicRoughness=dict(baseColorFactor=[.03,.015,.01,1],metallicFactor=0,roughnessFactor=.8),doubleSided=True)
 mShoe=G.mat(name='shoe',pbrMetallicRoughness=dict(baseColorFactor=[.06,.02,.012,1],metallicFactor=0,roughnessFactor=.5))
