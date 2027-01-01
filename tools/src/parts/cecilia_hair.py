@@ -50,20 +50,34 @@ for n_ in range(420):
     s=(-1)**n_;u0=rng2.uniform(0,1)
     pts=np.array([o0+ED(s*62,-2-14*u0)*(headR(ED(s*62,-2-14*u0))+.04),
                   o0+ED(s*(58-6*u0),-26-8*u0)*(headR(ED(s*58,-30))+.05),
-                  (lp[172 if s<0 else 397]*.9+chin*.1)+[0,-.01-.07*u0,-.10*u0],
-                  (lp[150 if s<0 else 379])+[0,-.03-.08*u0,-.10*u0],
-                  chin+[-s*.06,-.05-.09*u0,-.14*u0]])
+                  (lp[172 if s<0 else 397]*.9+chin*.1)+[0,-.01-.04*u0,-.06*u0],
+                  (lp[150 if s<0 else 379])+[0,-.03-.045*u0,-.06*u0],
+                  chin+[-s*.06,-.05-.05*u0,-.09*u0]])
     jaw.append(CubicSpline(np.linspace(0,1,5),pts)(t))
-J3=np.array(jaw);X,nr=push(J3.reshape(-1,3),.028);J3=X.reshape(J3.shape);Jn=nr.reshape(J3.shape)
-P1,T1,n1,t1=ribbons(W3,Nr,.0098);P2,T2,n2,t2=ribbons(J3,Jn,.0075);P=np.vstack([P1,P2]);T=np.vstack([T1,T2+len(P1)]);n=np.vstack([n1,n2]);tg=np.vstack([t1,t2])
-var=np.r_[np.repeat(rng2.uniform(.7,1.3,N),(K+1)*2),np.repeat(rng2.uniform(.55,.9,420),(K+1)*2)]
+J3=np.array(jaw)
+# from the cheek down it lies ON the skin: pull it in as well as out
+def skin(X,h):
+    d,i=bt.query(X,k=8);i=bv[i];w=1/(d+.03)**2;w/=w.sum(1,keepdims=True);p=(V[i]*w[...,None]).sum(1);n=(BN[i]*w[...,None]).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True);return X+n*(h-((X-p)*n).sum(1))[:,None],n
+on=ss_(.12,.42,t)[None,:,None];hh=.024+.012*rng2.uniform(0,1,(420,1,1))
+for _ in range(3):
+    Q_=np.stack([skin(J3[i],float(hh[i,0,0]))[0] for i in range(420)]);J3=J3*(1-on)+Q_*on
+    J3[:,1:-1]=.5*J3[:,1:-1]+.25*(J3[:,2:]+J3[:,:-2])
+X,nr=push(J3.reshape(-1,3),.022);J3=X.reshape(J3.shape);Jn=nr.reshape(J3.shape)
+P1,T1,n1,t1=ribbons(W3,Nr,.0098);P2,T2,n2,t2=ribbons(J3,Jn,.0055);P=np.vstack([P1,P2]);T=np.vstack([T1,T2+len(P1)]);n=np.vstack([n1,n2]);tg=np.vstack([t1,t2])
+var=np.r_[np.repeat(rng2.uniform(.7,1.3,N),(K+1)*2),np.repeat(rng2.uniform(.8,1.15,420),(K+1)*2)]
 col=np.c_[np.clip(np.array([.36,.205,.080])*var[:,None]/[.62,.40,.18],0,1),np.ones(len(P))]
 def head_w(P):
     wh=np.clip((P[:,1]-(C2[1]-1.9))/1.0,0,1);return np.tile([JI['head'],JI['spine01'],0,0],(len(P),1)),np.c_[wh,1-wh,0*wh,0*wh]
 JJ,WW=head_w(P);G.mesh('fig_hair',W2(P),T,n,None,JJ,WW,col=col,tan=tg,mat=mHair,skin=0,extras=dict(pts=K+1));print('hair',len(P))
 # a close cap under the strands so no scalp shows through
-cnt=cKDTree(W3.reshape(-1,3));st=ht_[[ (cnt.query(V[t_])[0]<.085).all() for t_ in ht_]];cu=np.unique(st);mp=np.zeros(len(V),int);mp[cu]=np.arange(len(cu));cp=V[cu]+BN[cu]*.018
-JJ,WW=wn(cp);G.mesh('fig_haircap',W2(cp),mp[st],BN[cu],None,JJ,WW,mat=mCap,skin=0)
+# its edge is cut smoothly through the triangles, not stepped along them
+cnt=cKDTree(W3.reshape(-1,3));cu=np.unique(ht_);mp=np.zeros(len(V),int);mp[cu]=np.arange(len(cu));Tc=mp[ht_]
+sc=np.minimum(cnt.query(V[cu])[0],.3)
+e_=np.unique(np.sort(np.vstack([Tc[:,[0,1]],Tc[:,[1,2]],Tc[:,[2,0]]]),1),axis=0);nb_=[[] for _ in cu]
+for i,j in e_: nb_[i].append(j);nb_[j].append(i)
+for _ in range(3): sc=np.array([.5*sc[i]+.5*sc[n_].mean() if n_ else sc[i] for i,n_ in enumerate(nb_)])
+cp,Tc,(cn,)=clip(V[cu]+BN[cu]*.018,Tc,[BN[cu]],sc-.068);cp=np.asarray(cp);Tc=np.asarray(Tc);cn=np.asarray(cn);use=np.unique(Tc);m2=np.zeros(len(cp),int);m2[use]=np.arange(len(use));cp,cn,Tc=cp[use],cn[use],m2[Tc]
+JJ,WW=wn(cp);G.mesh('fig_haircap',W2(cp),Tc,cn,None,JJ,WW,mat=mCap,skin=0)
 def tube(path,rad,m=10,ref=(0,1,0)):
     tn=np.gradient(path,axis=0);tn/=np.linalg.norm(tn,axis=1,keepdims=True)+1e-9;ref=np.array(ref,float)
     a=np.cross(tn,ref);a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-9;b=np.cross(tn,a);th=np.linspace(0,2*np.pi,m+1);rad=np.broadcast_to(rad,len(path))
@@ -79,8 +93,8 @@ def outer(d): return np.array([np.percentile(qr[i],97) if i else float(headR(d_)
 for _ in range(8):
     r=outer(dirs(az,el));el=np.arcsin(np.clip((yy_-o0[1])/r,-1,1))
 el=gf(el[:-1],9,mode='wrap');el=np.r_[el,el[:1]]
-r=outer(dirs(az,el))[:-1];r=gf(mf(r,15,mode='wrap'),6,mode='wrap');r=np.r_[r,r[:1]]
-P,T=tube(o0+dirs(az,el)*(r+.014)[:,None],.009,8)
+r=outer(dirs(az,el))[:-1];r=gf(mf(r,5,mode='wrap'),5,mode='wrap');r=np.r_[r,r[:1]]
+P,T=tube(o0+dirs(az,el)*(r+.010)[:,None],.009,8)
 JJ,WW=head_w(P);G.mesh('fig_fillet',W2(P),T,vnormals(P,T),None,JJ,WW,mat=mBand,skin=0)
 # the long tail down her back, wound with ribbon
 start=o0+ED(180,-33)*(headR(ED(180,-33))+.10)
