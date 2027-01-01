@@ -1,14 +1,6 @@
-# ---------- white collar standing round the neck
-ids,Q,F=region(lambda q:np.abs(V[q][:,0]).max()<1.9 and neck_s(V[q]).max()>-.75 and neck_s(V[q]).min()<.7 and V[q][:,1].max()<C2[1]-.75 and armW(q).min()<.6)
-v,q,_,_=subdiv(V[ids],Q,None,3);T=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);A=adj(T,len(v));n=vnormals(v,T);s0=neck_s(v)
-for _ in range(20): n=A@n
-n/=np.linalg.norm(n,axis=1,keepdims=True)
-an=np.arctan2(v[:,0],v[:,2]+.1);k_=np.clip((s0+.3)/.6,0,1)
-rip=(np.sin(an*7+1.2)+.6*np.sin(an*13+2.1*np.sin(an*3)))*.012
-P=v+n*(np.interp(s0,[-.30,-.22,-.05,.10,.25,.32],[.11,.20,.215,.20,.18,.11])+rip*(1-k_*.4))[:,None]
-for _ in range(10): P+=(A@P-P)*.5
-P,T,(an,)=clip(P,T,[an[:,None]],np.maximum(s0-.31,-.28-s0));n=vnormals(P,T);JJ,WW=wn(P,6)
-G.mesh('fig_collar',W2(P),T,n,np.c_[an[:,0]*1.4,P[:,1]*.5],JJ,WW,mat=mLinen,skin=0);print('collar',len(P))
+# ---------- white collar
+P,T,n,uv,JJ,WW=band(-np.pi,np.pi,.26,-.34,[.018,.09,.17,.235,.215])
+G.mesh('fig_collar',W2(P),T,n,uv,JJ,WW,mat=mLinen,skin=0);print('collar',len(P))
 # ---------- short skirts of the jacket over the gown
 NU2,NV2=192,14;skR=np.hypot(SKP[:,0],SKP[:,2]).reshape(NV+1,NU+1);P=[];top=waist-.42
 for j in range(NV2+1):

@@ -1,8 +1,8 @@
 # ---------- lashes
 lm3=np.load('build/lm3.npy')+0;lids={'U':[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]],'D':[[33,7,163,144,145,153,154,155,133],[263,249,390,373,374,380,381,382,362]]}
 ev=eyes_fit(V)[0];P=[];T=[];DB=[];n=[]
-for kk,(ud,nl,ln) in enumerate((('U',46,.046),('D',26,.018 if WHO!='pearl' else .006))):
-    for si,l in enumerate(lids[ud]):
+for kk,(ud,nl,ln) in enumerate((('U',46,.046),('D',26,.018))):
+    for si,l in enumerate(lids[ud] if (ud=='U' or WHO=='lisa') else []):
         ec=ev[(ev[:,0]>0)==(si==1)].mean(0)
         pt=lm3[l]+hoff
         near_=bv[(np.linalg.norm(V[bv]-ec,axis=1)<.55)];tr=cKDTree(V[near_])

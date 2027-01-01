@@ -68,6 +68,11 @@ def eyes_fit(V):
 def base_body():
     v,vt,f,ft,g=load_obj(D+'3dobjs/base.obj')
     M='macrodetails/'
+    if os.environ.get('WHO')=='vincent':   # a lean man of thirty-six
+        y,o=.72,.28;V=v+y*target(M+'caucasian-male-young')+o*target(M+'caucasian-male-old')
+        for s,k in(('young',y),('old',o)):
+            for w,q in(('averageweight',.45),('minweight',.55)): V=V+k*q*target(M+f'universal-male-{s}-averagemuscle-{w}')
+        return V,vt,f,ft,g
     V=v+target(M+'caucasian-female-young')+target(M+'universal-female-young-averagemuscle-averageweight')\
       +0.55*target(M+'proportions/female-young-averagemuscle-averageweight-idealproportions')
     return V,vt,f,ft,g

@@ -1,20 +1,22 @@
 # ---------- turban: the band edge follows the one traced off the painting
 hz=C2[2]-.95;o0=np.array([0,C2[1]+.25,hz-.05])
-hid=np.array([i for i in bv if V[i,1]>C2[1]-1.1]);tm=np.zeros(len(V),bool);tm[hid]=True;ht_=BT[tm[BT].all(1)]
+hid=np.array([i for i in bv if V[i,1]>C2[1]-1.1]);tm=np.zeros(len(V),bool);tm[hid]=True;tm[em_>.30]=False;ht_=BT[tm[BT].all(1)]
 rng2=np.random.default_rng(4);ar=np.linalg.norm(np.cross(V[ht_[:,1]]-V[ht_[:,0]],V[ht_[:,2]]-V[ht_[:,0]]),axis=1)
 ti=rng2.choice(len(ht_),90000,p=ar/ar.sum());HPs=(V[ht_[ti]]*rng2.dirichlet([1,1,1],90000)[...,None]).sum(1)-o0
 rl=np.linalg.norm(HPs,axis=1);hdT=cKDTree(HPs/rl[:,None])
 def headR(d):
     i=hdT.query_ball_point(d,.055);return np.array([np.percentile(rl[k],92) if len(k) else np.nan for k in i])
+def fillaz(r):   # bridge the gap the ear leaves, from the head on either side of it
+    k=~np.isnan(r);return np.interp(np.arange(len(r)),np.where(k)[0],r[k]) if k.any() else r
 nu,nv=360,110;az=np.linspace(-np.pi,np.pi,nu+1);R0=np.array([1.15+0*a for a in az])
 for _ in range(6):
-    e0=np.arctan2(C2[1]+edge_y(az)-o0[1],R0);d=np.c_[np.sin(az)*np.cos(e0),np.sin(e0),np.cos(az)*np.cos(e0)];R0=np.nan_to_num(headR(d),nan=1.2)*np.cos(e0)
+    e0=np.arctan2(C2[1]+edge_y(az)-o0[1],R0);d=np.c_[np.sin(az)*np.cos(e0),np.sin(e0),np.cos(az)*np.cos(e0)];R0=fillaz(headR(d))*np.cos(e0)
 def dirs(a,e): return np.stack([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)],-1)
 vv=np.linspace(0,1,nv+1);Aa,Vv=np.meshgrid(az,vv);Ee=e0[None]*(1-Vv)+np.pi/2*Vv
-Dg=dirs(Aa,Ee);Rh=headR(Dg.reshape(-1,3)).reshape(Aa.shape);Rh=np.where(np.isnan(Rh),np.nanmean(Rh),Rh)
+Dg=dirs(Aa,Ee);Rh=headR(Dg.reshape(-1,3)).reshape(Aa.shape);Rh=np.array([fillaz(r) for r in Rh])
 def wr(X,s):
     q=gf(np.pad(X[:,:-1],((0,0),(40,40)),mode='wrap'),s,mode='nearest')[:,40:-40];return np.c_[q,q[:,:1]]
-Rs=np.maximum(wr(Rh,(7,10)),wr(Rh,4)-.02);Rs[:,-1]=Rs[:,0]
+Rs=np.maximum(wr(Rh,(7,10))-.02,wr(Rh,(3,5)));Rs[:,-1]=Rs[:,0]
 # folds run from the brow back and down behind the ear, on both sides
 back=np.clip((np.abs(Aa)-.5)/1.6,0,1);ab_=np.sqrt(Aa**2+.09);q=Vv*7.5+2.5*np.tanh(ab_/2.5)*1.25+.35*np.sin(np.sin(Aa)*2.3+1)+.25*np.sin(Vv*9+1.7*np.sin(Aa))
 rg=lambda x:(1-np.abs(np.sin(x)))**1.6
@@ -63,7 +65,7 @@ G.mesh('fig_tail',W2(P),T,n,np.c_[np.tile(np.linspace(0,1,nu3+1)*2,nv3+1),sv],JJ
 # ---------- the pearl, on both ears, hung from its own node so it can swing
 for sg,nm in((1,'L'),(-1,'R')):
     e=V[bv];k=np.array([i for i in bv if i<13380 and V0_[i,0]*sg>.80 and abs(V0_[i,2]-hz)<.40 and abs(V0_[i,1]-C2[1])<.85]);k=k[np.argsort(V0_[k,1])[:4]];lo=V[k].mean(0)+[sg*.02,0,0];print('lobe',nm,lo-C2)
-    piv=lo+[sg*.03,.02,.03];r=.086;L_=.24
+    piv=lo+[sg*.012,.045,.02];r=.086;L_=.10
     a=np.linspace(0,np.pi,41);b=np.linspace(0,2*np.pi,49);Al,Be=np.meshgrid(a,b,indexing='ij');drop=1+.20*np.exp(-(Al/.42)**2)
     X=np.stack([np.sin(Al)*np.cos(Be),np.cos(Al)*drop,np.sin(Al)*np.sin(Be)],-1).reshape(-1,3)*r-[0,L_+r,0];T=grid(X,48,40);n=vnormals(X,T);c_=X+[0,L_+r,0]
     if (c_*n).sum(1).mean()<0:n=-n;T=T[:,::-1]

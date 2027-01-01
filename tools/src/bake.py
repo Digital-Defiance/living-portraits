@@ -3,9 +3,10 @@ from mh import *
 import cv2,os
 WHO=os.environ.get('WHO','lisa')
 CF={'lisa':dict(crop=(560,260,720,860),base=(68,14.5,19),lip=(7.5,1,6),scalp=1,blush=1,keep=1,gain=(.86,.86)),
- 'pearl':dict(crop=(440,480,760,860),base=(71,13.5,17),lip=(20,6,6),scalp=0,blush=1.05,keep=.62,gain=(.93,.80)),
- 'vincent':dict(crop=(0,0,0,0),base=(64,16,20),lip=(6,1,4),scalp=1,blush=1.3,keep=.8,gain=(.9,.7))}[WHO]
+ 'pearl':dict(crop=(440,480,760,860),base=(71,13.5,17),lip=(14,4,6),scalp=0,blush=.75,keep=.62,gain=(.93,.80)),
+ 'vincent':dict(crop=(560,560,820,860),base=(65,15.5,19),lip=(4,1,3),scalp=0,blush=.95,keep=.55,gain=(.92,.62))}[WHO]
 from scipy.spatial import cKDTree
+ss_=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
 from scipy.ndimage import gaussian_filter as gf
 z=np.load('build/fit.npz');V=np.vstack([z['Vproj'],eyes_fit(z['Vproj'])[0]]);p=z['p'];C=z['C']
 _,vt,f,ft,g=load_obj(D+'3dobjs/base.obj')
@@ -40,6 +41,8 @@ def bake(S=2048):
         q=lm[ids];m=q.mean(0);r=np.ptp(q,0)*[.75,1.3]+8
         yy,xx=np.mgrid[:H,:W];det=np.maximum(det,np.exp(-(((xx-m[0])/r[0])**2+((yy-m[1])/r[1])**2)**2))
     c2=(cl*(1-det[...,None]*.75)+fine*det[...,None]*.75).astype(np.uint8)
+    if WHO=='vincent':   # brushstrokes out: only the modelling underneath the paint survives
+        q=cv2.bilateralFilter(cv2.medianBlur(c,21),25,60,15);q=cv2.GaussianBlur(q,(0,0),5);e_=cv2.GaussianBlur(cv2.medianBlur(c,9),(0,0),2.5);c2=(q*(1-det[...,None]*.45)+e_*det[...,None]*.45).astype(np.uint8)
     # remove painted eyeballs
     em=np.zeros((H,W),np.uint8)
     RE=[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246];LE=[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466]
@@ -52,6 +55,9 @@ def bake(S=2048):
     mk=np.zeros((H,W),np.float32);cv2.fillPoly(mk,[poly],1.)
     if WHO=='pearl':   # keep the turban out of the skin
         q=cv2.cvtColor(cv2.GaussianBlur(c,(0,0),5).astype(np.float32)/255,cv2.COLOR_BGR2LAB);bad=((q[...,2]<4)&(q[...,0]<70)|(q[...,0]<14)).astype(np.uint8);bad[int(lm[159][1]):]&=(np.mgrid[:H,:W][1][int(lm[159][1]):]>lm[263][0]+20).astype(np.uint8);mk*=1-cv2.dilate(bad,k(23));mk=cv2.GaussianBlur(cv2.erode(mk,k(15)),(0,0),11)
+    if WHO=='vincent':
+        q=cv2.cvtColor(cv2.GaussianBlur(c,(0,0),7).astype(np.float32)/255,cv2.COLOR_BGR2LAB);hairy=((q[...,1]>9)&(q[...,2]>26)|(q[...,0]<38)).astype(np.uint8);hairy[:int(lm[2][1])]=0;mk*=1-cv2.GaussianBlur(cv2.dilate(hairy,k(31)).astype(np.float32),(0,0),6)
+        yy=np.mgrid[:H,:W][0];mk*=1/(1+np.exp((yy-lm[2][1]-6)/8.)) ;mk*=1/(1+np.exp(-(yy-(lm[10][1]+10))/10.))
     # --- delight + devarnish
     lab=cv2.cvtColor(c2.astype(np.float32)/255,cv2.COLOR_BGR2LAB)
     def low(x,s): return cv2.GaussianBlur(x*mk,(0,0),s)/(cv2.GaussianBlur(mk,(0,0),s)+1e-3)
@@ -112,7 +118,25 @@ def bake(S=2048):
     cc_=np.load('build/cor.npz');LP=np.array([(V[cc_['ci'][i]]*cc_['cb'][i][:,None]).sum(0) for i in(78,191,80,81,82,13,312,311,310,415,308)]);LP=LP[np.abs(LP[:,1]-np.median(LP[:,1]))<.09];LP=LP[LP[:,2]>np.median(LP[:,2])-.35];hx=np.abs(LP[:,0]);o_=np.argsort(hx);pc=np.polyfit(hx[o_]**2,LP[o_,1],1);xs_=np.linspace(-hx.max()*.97,hx.max()*.97,60);LP=np.c_[xs_,np.polyval(pc,xs_**2),0*xs_]
     from scipy.interpolate import interp1d
     LPd=interp1d(np.linspace(0,1,len(LP)),LP,axis=0)(np.linspace(0,1,160));sel=np.where((m&(np.abs(X[...,1]-LP[:,1].mean())<.12)&(np.abs(X[...,0])<.4)&(X[...,2]>C[2]-.3)));dd=np.full((S,S),9.);dd[sel]=cKDTree(LPd*[1,1,.0]).query(X[sel]*[1,1,.0])[0]
-    ln_=np.exp(-(dd/(.034 if WHO=='pearl' else .020))**2)[...,None]*.85;alb=alb*(1-ln_)+np.array([27,17,11.])*ln_
+    ln_=np.exp(-(dd/(.034 if WHO!='lisa' else .020))**2)[...,None]*.85;alb=alb*(1-ln_)+np.array([27,17,11.])*ln_
+    if WHO=='vincent':
+        import vin;cc_=np.load('build/cor.npz');L3=np.array([(V[cc_['ci'][i]]*cc_['cb'][i][:,None]).sum(0) for i in range(478)])
+        # weathered: lines across the forehead, the frown, crow's feet, hollows under the eyes
+        F=lambda d,w:np.exp(-(d/w)**2);ax=np.abs(X[...,0]);ey=L3[168][1];fr_=X[...,2]>C[2]-.75;ln2=np.zeros((S,S))
+        for i,(h,a_) in enumerate(((.30,.8),(.43,1.),(.57,.8),(.70,.5))): ln2+=a_*F(X[...,1]-(ey+h+.035*np.cos(ax*5+i)+.010*np.sin(X[...,0]*17+i*2)),.0085)*np.clip(1-(ax/.52)**4,0,1)
+        for s_ in(-1,1): ln2+=1.1*F(X[...,0]-s_*(.085+.10*(X[...,1]-ey-.05)),.009)*F(X[...,1]-(ey+.08),.11)
+        eo=L3[263]*[1,1,1]
+        for j in range(4): ln2+=.6*F(X[...,1]-(eo[1]+(.05-.035*j)+(ax-abs(eo[0]))*(.30-.26*j)),.006)*np.clip((ax-abs(eo[0])-.03)/.04,0,1)*np.clip((abs(eo[0])+.24-ax)/.1,0,1)
+        un=np.zeros((S,S))
+        for s_ in(-1,1): u_=L3[374]*[1,1,1];u_=np.array([s_*abs(u_[0]),u_[1],u_[2]]);un+=np.exp(-(((X[...,0]-u_[0])/.17)**2+((X[...,1]-u_[1]+.085)/.05)**2))*(X[...,2]>C[2]-.6)
+        ln2*=fr_;alb[...,0]-=ln2*3.0+un*3.2;alb[...,1]+=ln2*1.5+un*1.2;alb[...,2]-=un*2
+        sun=np.exp(-(((X-L3[4])**2).sum(-1)/.10))+.5*ss_(ey+.1,ey+.7,X[...,1])*(ax<.7);alb[...,1]+=2.0*sun
+        bd=vin.beard(X,C,L3);hl_=vin.hairline(X,C);sc_=1/(1+np.exp(-(X[...,1]-hl_+nz(4)*.02)/.05))*(X[...,1]>C[1]-.9);eb=np.zeros((S,S))
+        for ids in((70,63,105,66,107),(300,293,334,296,336)):
+            from scipy.interpolate import interp1d as I1
+            bl_=I1(np.linspace(0,1,5),L3[list(ids)],axis=0)(np.linspace(0,1,60));sl=np.where((np.abs(X[...,1]-bl_[:,1].mean())<.2)&(np.sign(X[...,0])==np.sign(bl_[0,0]))&(X[...,2]>C[2]-.8));eb[sl]=np.maximum(eb[sl],np.exp(-(cKDTree(bl_).query(X[sl])[0]/.055)**2))
+        for d_,col_,k_ in((bd,[43,20,27],.72),(sc_,[36,14,20],.86),(eb,[45,15,24],.55)): d_=np.clip(d_+nz(3)*.05*(d_>.05),0,1)[...,None]*k_;alb=alb*(1-d_)+np.array(col_)*d_
+        VX=(ln2,bd,sc_)
     # scalp: hair colour beyond hairline
     hl=np.load('build/cor.npz');top=(V[hl['ci'][10]]*hl['cb'][10][:,None]).sum(0)
     np.save('build/lm3.npy',np.array([(V[hl['ci'][i]]*hl['cb'][i][:,None]).sum(0) for i in range(478)]))
@@ -126,11 +150,15 @@ def bake(S=2048):
     for _ in range(12):
         dl=cv2.dilate(bl*(1-miss)[...,None],k(5));bl=np.where(miss[...,None]>0,dl,bl);miss=cv2.erode(miss,k(5))
     bl=np.where(miss[...,None]>0,np.array([120,150,190],np.uint8),bl)
+    if WHO!='lisa':   # texels with no surface behind them, between the lips, must be dark
+        mz=cv2.dilate((dd<.05).astype(np.uint8),k(61))>0;bl[(mz&~m)|(dd<.012)]=(14,12,26)
     cv2.imwrite('build/skin.png',bl)
     # height -> normal (pores, fine lines, lip creases)
     po=-np.clip(nz(1.7)-.9,0,3)*.5+nz(3.2)*.22+nz(1.0)*.12
     po*=.55+.6*np.clip(red/5,0,1);ln=nz(1);ln=gf(rng.standard_normal((S,S)),[9,1.6]);ln/=ln.std()
-    ht=po*(1-lips)*(1-sc)+lips*ln*.75
+    ht=po*(1-lips)*(1-sc)+lips*ln*(.75 if WHO=='lisa' else .28)
+    if WHO=='pearl': ht=ht*.5
+    if WHO=='vincent': ht=ht*1.15-VX[0]*3.0
     gy,gx=np.gradient(ht);st=.55;nn=np.stack([-gx*st,gy*st,np.ones_like(gx)],-1);nn/=np.linalg.norm(nn,axis=-1,keepdims=True)
     cv2.imwrite('build/skin_n.png',((nn*.5+.5)*255).astype(np.uint8)[...,::-1])
     ro=.56+nz(3)*.02-lips*.2-blob([4],.22,.09,False)-blob([9],.4,.07,False)+sc*.3+np.clip(ln_[...,0]*1.6,0,1)*.6+np.exp(-(dd/.055)**2)*.3

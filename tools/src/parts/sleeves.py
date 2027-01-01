@@ -24,6 +24,6 @@ for si,nm in enumerate('LR'):
     for nm2,sg_,mt in(('upper',1,globals().get('mUpper',mGown)),('lower',-1,mSat)):
         PP,t,(n,uv,JW,al)=clip(P0_,T0_,[n0_,uv0_,JW0_,al0_[:,None]],np.maximum((al0_-(.64 if sg_>0 else .5))*sg_,neck_s(P0_)+.03));al=al[:,0];P=PP;n=n/np.linalg.norm(n,axis=1,keepdims=True);JJ,WW=top4(JW);uq=np.unique(t);mp=np.zeros(len(P),int);mp[uq]=np.arange(len(uq));X=P[uq].copy()
         if nm2=='upper': X+=n[uq]*(globals().get('CUFF',.10)*np.clip((al[uq]-.35)/.27,0,1))[:,None]
-        if WHO!='lisa': X-=n[uq]*(.10*np.clip((neck_s(P[uq])+.55)/.3,0,1))[:,None]   # the inner edge tucks under the body of the jacket
+        if WHO!='lisa': iu,wu=near(P[uq],6);au=(Wf[iu][:,:,[JI[b] for b in order if b.startswith(('upperarm','lowerarm','wrist','finger'))]].sum(2)*wu).sum(1);X-=n[uq]*(.30*(1-ss_(.05,.36,au)))[:,None]   # the inner edge tucks under the body of the jacket
         G.mesh(f'fig_sleeve_{nm2}_{nm}',W2(X),mp[t],n[uq],uv[uq]*([1.5,1.5] if mt==mGown else [1,1.]),JJ[uq],WW[uq],mat=mt,skin=0)
     print('sleeve',len(P))
