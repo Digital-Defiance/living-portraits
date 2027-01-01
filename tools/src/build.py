@@ -5,5 +5,6 @@ WHO=os.environ.get('WHO','lisa')
 R=dict(
  lisa='core skeleton subdiv materials neckline headskin hands smooth bodice sleeves shoes skirt hair veil shawl lashes eyes',
  pearl='core skeleton subdiv materials pearl_look headskin hands smooth bodice sleeves shoes skirt linen_collar pearl_jacket turban lashes eyes',
- vincent="core skeleton subdiv materials vincent_look headskin hands smooth sleeves boots linen_collar vincent_clothes vincent_hair lashes eyes")
+ vincent="core skeleton subdiv materials vincent_look headskin hands smooth sleeves boots linen_collar vincent_clothes vincent_hair lashes eyes",
+ pareja='core skeleton subdiv materials pareja_look headskin hands smooth sleeves boots pareja_clothes pareja_hair lashes eyes')
 for s in R[WHO].split(): exec(compile(open(f'src/parts/{s}.py').read(),s+'.py','exec'),globals())

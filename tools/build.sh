@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Rebuilds one person from public sources:  tools/build.sh lisa | pearl | vincent
+# Rebuilds one person from public sources:  tools/build.sh lisa | pearl | vincent | pareja
 # Needs Python 3.13 (for the bpy wheel) and git.  pip install bpy mediapipe opencv-python-headless scipy numba pillow
 set -euo pipefail
-WHO="${1:?usage: build.sh lisa|pearl|vincent}"; export WHO; HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"; mkdir -p ref work/"$WHO"/{build,ref}
+WHO="${1:?usage: build.sh lisa|pearl|vincent|pareja}"; export WHO; HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"; mkdir -p ref work/"$WHO"/{build,ref}
 U=https://commons.wikimedia.org/wiki/Special:FilePath
 case "$WHO" in
   lisa)    SRC="$U/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg?width=1920"; SCALE=1; REG=30;;
   pearl)   SRC="$U/Meisje_met_de_parel.jpg"; SCALE=.42; REG=90; export SKULL=70 SKIP=head-scale-horiz-decr,head-triangular,chin-jaw-drop-decr,cheek-bones-incr,l-cheek-bones-incr;;
   vincent) SRC="$U/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg?width=1920"; SCALE=1; REG=60; export SKULL=60;;
+  pareja)  SRC="https://images.metmuseum.org/CRDImages/ep/original/DP-14286-001.jpg"; SCALE=1.6; REG=60; export SKULL=60;;
   *) echo "unknown person: $WHO" >&2; exit 1;;
 esac
 [ -d mh ] || git clone --depth 1 https://github.com/makehumancommunity/makehuman mh
 [ -f "ref/$WHO.jpg" ] || curl -fsSL --retry 6 --retry-delay 20 -A "living-portraits build script (https://github.com/Digital-Defiance/living-portraits)" -o "ref/$WHO.jpg" "$SRC"
+if [ "$WHO" = pareja ]; then python3 -c "from PIL import Image; p='ref/pareja.jpg'; i=Image.open(p); i.thumbnail((1920,2400), Image.LANCZOS); i.convert('RGB').save(p, quality=95)"; fi
 [ -f ref/face.task ] || curl -fsSL -o ref/face.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
 cd "work/$WHO"; ln -sfn ../../src src; ln -sfn ../../mh mh; ln -sf ../../../ref/face.task ref/face.task
 python3 src/prep.py "../../ref/$WHO.jpg" "$SCALE"   # landmarks on the painting

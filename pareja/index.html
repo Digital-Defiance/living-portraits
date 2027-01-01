@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Juan de Pareja, walking</title>
+<meta name="description" content="Velázquez’s portrait of Juan de Pareja as a living man, walking the square before the Pantheon in Rome, 1650.">
+<meta property="og:title" content="Juan de Pareja, walking"><meta property="og:description" content="Velázquez’s portrait of Juan de Pareja as a living man, walking the square before the Pantheon in Rome, 1650."><meta property="og:image" content="https://gallery.digitaldefiance.org/pareja/painting.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="../engine/style.css">
+<style>:root{--ink:#f6efd8;--deep:#0d1626;--gold:#f0b62c}#load{background:radial-gradient(ellipse at 50% 38%,#55493a,#100d0a 74%)}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load"><h1>Juan de Pareja</h1><p>Enslaved in Velázquez’s workshop when this was painted, freed that same year, and later a painter in his own right.</p><div><i id="pb"></i></div><small id="pt">Fetching him</small></div>
+<script type="module">
+import { run } from '../engine/main.js';
+import { Rome } from './rome.js';
+run({ name: 'Juan', pron: 'him', World: Rome, alt: 'Vel\u00e1zquez\u2019s portrait of Juan de Pareja', start: [1.2, -8, 0], orb: { yaw: 0.25 }, bow: 'Bow',
+  port: { yaw: -0.430, D: 2.6, H: 0.9001, ex: 0.4364, ey: 0.3012, A: 1080 / 1251, near: 0.5 }, style: { man: true, smile: 0, turn: 0.08, nod: 0.02 }, smile: 0.5,
+  lines: { build: 'Laying the cobbles', portrait: 'Slide to compare him with the canvas in the Metropolitan Museum.' } });
+</script>
+</body>
+</html>

@@ -73,6 +73,11 @@ def base_body():
         for s,k in(('young',y),('old',o)):
             for w,q in(('averageweight',.45),('minweight',.55)): V=V+k*q*target(M+f'universal-male-{s}-averagemuscle-{w}')
         return V,vt,f,ft,g
+    if os.environ.get('WHO')=='pareja':   # a sturdy man of about forty, of mixed African and Spanish descent
+        V=v.copy()
+        for e in('african','caucasian'): V+=.5*(.65*target(M+e+'-male-young')+.35*target(M+e+'-male-old'))
+        for s,k in(('young',.65),('old',.35)): V+=k*target(M+f'universal-male-{s}-averagemuscle-averageweight')
+        return V,vt,f,ft,g
     V=v+target(M+'caucasian-female-young')+target(M+'universal-female-young-averagemuscle-averageweight')\
       +0.55*target(M+'proportions/female-young-averagemuscle-averageweight-idealproportions')
     return V,vt,f,ft,g
