@@ -23,9 +23,9 @@ GitHub Pages serves it as is from the repository root. Three.js 0.180.0 loads fr
 - `engine/main.js`: camera, input, collisions, portrait comparison, automatic resolution scaling. A page calls `run({ World, start, port, lines })`.
 - `engine/figure.js`: loads a figure; skin, hair, eye and cloth shading; walk cycle with leg and arm IK; gaze, blinks and breathing; simulated skirt.
 - `engine/world.js`: sky, light, haze, materials, houses and planting, plus Lisa's valley.
-- `lisa/`, `pearl/`, `vincent/`, `pareja/`, `cecilia/`: one folder per portrait with its page, model, painting and world.
+- `lisa/`, `pearl/`, `vincent/`, `pareja/`, `cecilia/`, `durer/`: one folder per portrait with its page, model, painting and world.
 - `tex/`: shared ground and building textures.
-- `tools/`: the pipeline that makes the models. Run `tools/build.sh pearl` (or `lisa`, `vincent`, `pareja`, `cecilia`).
+- `tools/`: the pipeline that makes the models. Run `tools/build.sh pearl` (or `lisa`, `vincent`, `pareja`, `cecilia`, `durer`).
 
 ## Adding someone
 
@@ -46,6 +46,7 @@ A single three-quarter view cannot fix depth, so the profile, the back of the he
 - Paintings, public domain, scans via Wikimedia Commons: Leonardo da Vinci, *Mona Lisa* (C2RMF); Johannes Vermeer, *Girl with a Pearl Earring* (Mauritshuis); Vincent van Gogh, *Self-Portrait*, 1889 (Musée d’Orsay).
 - Diego Velázquez, *Juan de Pareja*, 1650: The Metropolitan Museum of Art, Open Access (CC0).
 - Leonardo da Vinci, *Lady with an Ermine*, about 1490: Czartoryski Collection, National Museum in Kraków.
+- Albrecht Dürer, *Self-Portrait in a Fur-Collared Robe*, 1500: [Bavarian State Painting Collections, Alte Pinakothek Munich](https://www.sammlung.pinakothek.de/en/artwork/Qlx2QpQ4Xq), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). `durer/painting.jpg` (resized) and the face texture inside `durer/figure.glb` (cropped, retouched and remapped from it) are adaptations shared under the same licence.
 - Base body, face targets, skeleton and weights: [MakeHuman](https://github.com/makehumancommunity/makehuman) assets, CC0.
 - Ground, brick, stone, plaster, wood and roof textures: [Poly Haven](https://polyhaven.com), CC0.
 - Landmark detection (build time only): Google MediaPipe Face Landmarker, Apache 2.0.

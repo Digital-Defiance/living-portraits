@@ -6,6 +6,7 @@ CF={'lisa':dict(crop=(560,260,720,860),base=(68,14.5,19),lip=(7.5,1,6),scalp=1,b
  'pearl':dict(crop=(440,480,760,860),base=(71,13.5,17),lip=(14,4,6),scalp=0,blush=.75,keep=.62,gain=(.93,.80)),
  'vincent':dict(crop=(560,560,820,860),base=(65,15.5,19),lip=(4,1,3),scalp=0,blush=.95,keep=.55,gain=(.92,.62)),
  'cecilia':dict(crop=(0,0,820,860),base=(76,10,17),lip=(17,8,8),scalp=1,blush=.75,keep=.55,gain=(.86,.78)),
+ 'durer':dict(crop=(0,0,820,860),base=(66,14,20),lip=(8,8,7),scalp=0,blush=.7,keep=.65,gain=(.90,.74)),
  'pareja':dict(crop=(0,0,820,860),base=(46,15,21),lip=(3,5,5),scalp=0,blush=.6,keep=.6,gain=(.90,.70))}[WHO]
 from scipy.spatial import cKDTree
 ss_=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
@@ -31,7 +32,7 @@ def headuv(X):
     return np.stack([u,v],-1)
 def bake(S=2048):
     im=cv2.imread('ref/mona_full.jpg');LM=np.load('build/mona_lm.npy')[:,:2]
-    if WHO in('pareja','cecilia'): CF['crop']=tuple(int(q) for q in (*(LM.mean(0)-[410,430]),820,860))
+    if WHO in('pareja','cecilia','durer'): CF['crop']=tuple(int(q) for q in (*(LM.mean(0)-[410,430]),820,860))
     x0,y0,W,H=CF['crop'];c=im[y0:y0+H,x0:x0+W].copy();lm=LM-[x0,y0]
     if WHO=='cecilia':   # the thin black fillet and the veil's edge are worn over the skin, not part of it
         g_=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY);bh=cv2.morphologyEx(g_,cv2.MORPH_BLACKHAT,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(21,21)));ln__=(bh>16).astype(np.uint8)*255
@@ -68,7 +69,7 @@ def bake(S=2048):
     if WHO=='vincent':
         q=cv2.cvtColor(cv2.GaussianBlur(c,(0,0),7).astype(np.float32)/255,cv2.COLOR_BGR2LAB);hairy=((q[...,1]>9)&(q[...,2]>26)|(q[...,0]<38)).astype(np.uint8);hairy[:int(lm[2][1])]=0;mk*=1-cv2.GaussianBlur(cv2.dilate(hairy,k(31)).astype(np.float32),(0,0),6)
         yy=np.mgrid[:H,:W][0];mk*=1/(1+np.exp((yy-lm[2][1]-6)/8.)) ;mk*=1/(1+np.exp(-(yy-(lm[10][1]+10))/10.))
-    if WHO=='pareja':
+    if WHO in('pareja','durer'):
         yy=np.mgrid[:H,:W][0];mk*=1/(1+np.exp((yy-lm[2][1]-6)/8.));mk*=1/(1+np.exp(-(yy-(lm[10][1]+8))/10.));c2=(cv2.bilateralFilter(c2,11,35,11)*(1-det[...,None])+c2*det[...,None]).astype(np.uint8)
     # --- delight + devarnish
     lab=cv2.cvtColor(c2.astype(np.float32)/255,cv2.COLOR_BGR2LAB)
@@ -150,6 +151,13 @@ def bake(S=2048):
             bl_=I1(np.linspace(0,1,5),L3[list(ids)],axis=0)(np.linspace(0,1,60));sl=np.where((np.abs(X[...,1]-bl_[:,1].mean())<.2)&(np.sign(X[...,0])==np.sign(bl_[0,0]))&(X[...,2]>C[2]-.8));eb[sl]=np.maximum(eb[sl],np.exp(-(cKDTree(bl_).query(X[sl])[0]/.055)**2))
         for d_,col_,k_ in((bd,[43,20,27],.72),(sc_,[36,14,20],.86),(eb,[45,15,24],.55)): d_=np.clip(d_+nz(3)*.05*(d_>.05),0,1)[...,None]*k_;alb=alb*(1-d_)+np.array(col_)*d_
         VX=(ln2,bd,sc_)
+    if WHO=='durer':
+        import dur;cc_=np.load('build/cor.npz');L3=np.array([(V[cc_['ci'][i]]*cc_['cb'][i][:,None]).sum(0) for i in range(478)])
+        bd=dur.beard(X,C,L3);sc_=1/(1+np.exp(-(X[...,1]-dur.hairline(X,C)+nz(4)*.02)/.045))*(X[...,1]>C[1]-.8);eb=np.zeros((S,S))
+        for ids in((70,63,105,66,107),(300,293,334,296,336)):
+            from scipy.interpolate import interp1d as I1
+            bl_=I1(np.linspace(0,1,5),L3[list(ids)],axis=0)(np.linspace(0,1,60));sl=np.where((np.abs(X[...,1]-bl_[:,1].mean())<.2)&(np.sign(X[...,0])==np.sign(bl_[0,0]))&(X[...,2]>C[2]-.8));eb[sl]=np.maximum(eb[sl],np.exp(-(cKDTree(bl_).query(X[sl])[0]/.04)**2))
+        for d_,col_,k_ in((bd,[29,12,21],.62),(sc_,[18,7,11],.92),(eb,[30,10,19],.48)): d_=np.clip(d_+nz(3)*.05*(d_>.05),0,1)[...,None]*k_;alb=alb*(1-d_)+np.array(col_)*d_
     if WHO=='pareja':
         import par,vin;cc_=np.load('build/cor.npz');L3=np.array([(V[cc_['ci'][i]]*cc_['cb'][i][:,None]).sum(0) for i in range(478)])
         keep_=1-vin.ear(X,C,.9);bd=par.beard(X,C,L3)*keep_;sc_=1/(1+np.exp(-(X[...,1]-par.hairline(X,C)+nz(4)*.02)/.045))*(X[...,1]>C[1]-.8)*keep_;eb=np.zeros((S,S))

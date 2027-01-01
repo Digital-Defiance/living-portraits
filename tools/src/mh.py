@@ -78,6 +78,9 @@ def base_body():
         for e in('african','caucasian'): V+=.5*(.65*target(M+e+'-male-young')+.35*target(M+e+'-male-old'))
         for s,k in(('young',.65),('old',.35)): V+=k*target(M+f'universal-male-{s}-averagemuscle-averageweight')
         return V,vt,f,ft,g
+    if os.environ.get('WHO')=='durer':   # a slim man of twenty-eight
+        V=v+target(M+'caucasian-male-young')+.7*target(M+'universal-male-young-averagemuscle-averageweight')+.3*target(M+'universal-male-young-averagemuscle-minweight')
+        return V,vt,f,ft,g
     if os.environ.get('WHO')=='cecilia':   # a slight girl of sixteen or seventeen
         V=v+target(M+'caucasian-female-young')+.75*target(M+'universal-female-young-averagemuscle-averageweight')+.25*target(M+'universal-female-young-averagemuscle-minweight')
         return V,vt,f,ft,g

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Albrecht Dürer, walking</title>
+<meta name="description" content="Dürer’s self-portrait of 1500 as a living man, walking the Hauptmarkt in Nuremberg.">
+<meta property="og:title" content="Albrecht Dürer, walking"><meta property="og:description" content="Dürer’s self-portrait of 1500 as a living man, walking the Hauptmarkt in Nuremberg."><meta property="og:image" content="https://gallery.digitaldefiance.org/durer/painting.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="../engine/style.css">
+<style>:root{--ink:#f6efd8;--deep:#0d1626;--gold:#f0b62c}#load{background:radial-gradient(ellipse at 50% 38%,#55493a,#100d0a 74%)}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load"><h1>Albrecht Dürer</h1><p>Twenty-eight, by his own inscription, and painting himself face-on as few had dared.</p><div><i id="pb"></i></div><small id="pt">Fetching him</small><small>Portrait: <a href="https://www.sammlung.pinakothek.de/en/artwork/Qlx2QpQ4Xq" style="color:inherit">Bavarian State Painting Collections, Alte Pinakothek Munich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" style="color:inherit">CC BY-SA 4.0</a>. The face texture is adapted from it under the same licence.</small></div>
+<script type="module">
+import { run } from '../engine/main.js';
+import { Nuremberg } from './nuremberg.js';
+run({ name: 'Albrecht', pron: 'him', World: Nuremberg, alt: 'D\u00fcrer\u2019s Self-Portrait in a Fur-Collared Robe', start: [0, -8, 0], orb: { yaw: 0.25 }, bow: 'Bow',
+  port: { yaw: 0.052, D: 2.6, H: 0.6013, ex: 0.4942, ey: 0.2355, A: 1080 / 1509, near: 0.5 }, style: { man: true, smile: 0, turn: 0, nod: 0.01, hold: { R: { idle: true, p: [-0.055, -0.235, 0.225], F: [0.62, 0.74, -0.05], D: [-0.15, 0.15, 0.97], curl: 0.22 } } }, smile: 0.4,
+  lines: { build: 'Laying the setts', portrait: 'Compare him with the panel. Bavarian State Painting Collections, CC BY-SA 4.0.' } });
+</script>
+</body>
+</html>
