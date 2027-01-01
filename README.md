@@ -1,12 +1,12 @@
-# Mona Lisa, walking
+# Living Portraits
 
-Lisa Gherardini as a living, controllable 3D character in a Renaissance valley, in plain Three.js. No build step.
+Famous portraits as living, controllable 3D people, each in a world of their own time. Plain Three.js, no build step. Live at https://gallery.digitaldefiance.org
 
 ```sh
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-It also runs as is on GitHub Pages (serve from the repository root). Three.js 0.180.0 loads from jsDelivr.
+GitHub Pages serves it as is from the repository root. Three.js 0.180.0 loads from jsDelivr.
 
 ## Controls
 
@@ -19,23 +19,31 @@ It also runs as is on GitHub Pages (serve from the repository root). Three.js 0.
 
 ## What is where
 
-- `lisa.js`: loads the model; skin, hair and eye shading; walk cycle with leg and arm IK; gaze, blinks and breathing; cloth-simulated skirt.
-- `world.js`: terrain, river, bridge, village, trees, grass, sky, haze and light, all generated in code.
-- `main.js`: camera, input, collisions, portrait comparison, automatic resolution scaling.
-- `model/lisa.glb`: 1.60 m tall, skinned, morph targets `blink`, `smile`, `browUp`, `speak`. Opens in Blender or any glTF viewer; there the skirt is skinned to the legs rather than simulated.
-- `tools/`: the pipeline that makes the GLB. Run `tools/build.sh`.
+- `index.html`: the gallery.
+- `engine/main.js`: camera, input, collisions, portrait comparison, automatic resolution scaling. A page calls `run({ World, start, port, lines })`.
+- `engine/figure.js`: loads a figure; skin, hair, eye and cloth shading; walk cycle with leg and arm IK; gaze, blinks and breathing; simulated skirt.
+- `engine/world.js`: sky, light, haze, materials, houses and planting, plus Lisa's valley.
+- `lisa/`, `pearl/`: one folder per portrait with its page, model, painting and world.
+- `tex/`: shared ground and building textures.
+- `tools/`: the pipeline that makes the models. Run `tools/build.sh pearl`.
 
-## How her face was made
+## Adding someone
+
+1. Add the painting, scale and fit settings to `tools/build.sh`.
+2. Add a recipe to `tools/src/build.py`. It lists parts from `tools/src/parts/` and reuses the rig, skin, hands and eyes; clothes and hair are usually new.
+3. Make a folder with a page and a world (extend `World`), and hang the painting in `index.html`.
+
+## How a face is made
 
 1. MediaPipe finds 478 landmarks on the painting and on a neutral MakeHuman head.
 2. A bounded least-squares solve recovers the painting's camera pose and the face-shape weights that reproduce it.
 3. The painting is cleaned of cracks, varnish and painted light, then projected onto the mesh. The hidden cheek is mirrored from the visible one.
 
-A single three-quarter view cannot fix depth, so her profile, the back of her head and everything below the frame are informed guesses.
+A single three-quarter view cannot fix depth, so the profile, the back of the head and everything outside the frame are informed guesses.
 
 ## Sources
 
-- Painting: Leonardo da Vinci, C2RMF scan via Wikimedia Commons, public domain.
+- Paintings, public domain, scans via Wikimedia Commons: Leonardo da Vinci, *Mona Lisa* (C2RMF); Johannes Vermeer, *Girl with a Pearl Earring* (Mauritshuis).
 - Base body, face targets, skeleton and weights: [MakeHuman](https://github.com/makehumancommunity/makehuman) assets, CC0.
-- Ground, stone, plaster and roof textures: [Poly Haven](https://polyhaven.com), CC0.
+- Ground, brick, stone, plaster, wood and roof textures: [Poly Haven](https://polyhaven.com), CC0.
 - Landmark detection (build time only): Google MediaPipe Face Landmarker, Apache 2.0.

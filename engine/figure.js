@@ -1,4 +1,4 @@
-// Lisa: loads the GLB, gives her living skin, eyes, hair and a simulated skirt, and animates her.
+// A figure: loads a GLB, gives it living skin, eyes, hair and cloth, and animates it. Shared by every portrait.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -92,7 +92,7 @@ function growHair(mesh, hi) {
     }
   }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); G.setAttribute('tangent', new THREE.BufferAttribute(tan, 4, true)); G.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G.setIndex(new THREE.BufferAttribute(idx, 1));
-  const m = new THREE.SkinnedMesh(G, mesh.material); m.name = 'Lisa_hair_fine'; m.bind(mesh.skeleton, mesh.bindMatrix); m.frustumCulled = false; m.receiveShadow = true; mesh.parent.add(m);
+  const m = new THREE.SkinnedMesh(G, mesh.material); m.name = 'fig_hair_fine'; m.bind(mesh.skeleton, mesh.bindMatrix); m.frustumCulled = false; m.receiveShadow = true; mesh.parent.add(m);
   // the coarse strands stay only to cast the shadow
   mesh.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); mesh.castShadow = true; g.setDrawRange(0, Math.floor(S * 0.5) * (R - 1) * 6); return m;
 }
@@ -208,14 +208,14 @@ class Skirt {
   }
 }
 
-// ---- Lisa -------------------------------------------------------------------
-export class Lisa {
+// ---- the figure -------------------------------------------------------------
+export class Figure {
   static async load(url, opt = {}) {
     const loader = new GLTFLoader();
     const gltf = opt.buffer ? await loader.parseAsync(opt.buffer, '') : await loader.loadAsync(url, opt.onProgress);
-    return new Lisa(gltf, opt);
+    return new Figure(gltf, opt);
   }
-  constructor(gltf, { scene, ground = () => 0, dense = true } = {}) {
+  constructor(gltf, { scene, ground = () => 0, dense = true, style = {} } = {}) { this.style = style;
     this.group = new THREE.Group(); this.model = gltf.scene; this.group.add(this.model); scene.add(this.group);
     this.ground = ground; this.uni = { uSway: { value: V() }, uTime: { value: 0 } };
     this.b = {}; this.rest = {}; this.morphs = {}; let skirtSrc;
@@ -229,20 +229,25 @@ export class Lisa {
       else if (n === 'hands') { const nm = this.skinN; o.material = skinify(o.material); }
       else if (n === 'eye') { const m = new THREE.MeshPhysicalMaterial({ map: o.material.map, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02 }); m.name = 'eye'; o.material = m; o.castShadow = false; }
       else if (n === 'hair') { hairify(o.material, this.uni); }
+      else if (n === 'jacket') o.material = clothify(o.material, 0.5, [0.75, 0.48, 0.16]);
+      else if (n === 'linen') o.material = clothify(o.material, 0.3, [1, 0.97, 0.9]);
+      else if (n === 'turban') o.material = clothify(o.material, 0.55, [0.35, 0.5, 0.95]);
+      else if (n === 'tail') { o.material = clothify(o.material, 0.45, [0.9, 0.8, 0.5]); if (o.name === 'fig_tail') swayify(o.material, this.uni); }
+      else if (n === 'pearl') { o.material = new THREE.MeshPhysicalMaterial({ color: 0xe9e4da, metalness: 0.25, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.55, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420] }); o.material.name = 'pearl'; }
       else if (n === 'satin') o.material = clothify(o.material, 0.6, [0.9, 0.55, 0.2]);
       else if (n === 'gown') o.material = clothify(o.material, 0.35, [0.22, 0.24, 0.14]);
       else if (n === 'bodice') o.material = clothify(o.material, 0.35, [0.22, 0.24, 0.14]);
       else if (n === 'shawl') o.material = clothify(o.material, 0.6, [0.5, 0.42, 0.22]);
       else if (n === 'veil') { o.castShadow = false; o.renderOrder = 5; o.material.depthWrite = false; veilify(o.material); }
-      if (o.name === 'Lisa_lashes') o.castShadow = false;
-      if (o.name === 'Lisa_skirt') skirtSrc = o;
+      if (o.name === 'fig_lashes') o.castShadow = false;
+      if (o.name === 'fig_skirt') skirtSrc = o;
       if (o.morphTargetDictionary) for (const k in o.morphTargetDictionary) (this.morphs[k] ||= []).push([o, o.morphTargetDictionary[k]]);
     });
-    growHair(this.model.getObjectByName('Lisa_hair'), dense);
+    if (this.model.getObjectByName('fig_hair')) growHair(this.model.getObjectByName('fig_hair'), dense); this.drops = ['pearl_L', 'pearl_R'].map(n => this.model.getObjectByName(n)).filter(Boolean); this.dA = { x: 0, z: 0 }; this.dV = { x: 0, z: 0 };
     skirtSrc.visible = false; this.skirt = new Skirt(skirtSrc, this.rest.root, skirtSrc.material, dense); scene.add(this.skirt.mesh);
     const B = this.rest, L = (a, b) => B[a].distanceTo(B[b]);
     this.len = { ua: L('upperarm01_L', 'lowerarm01_L'), la: L('lowerarm01_L', 'wrist_L'), ul: L('upperleg01_L', 'lowerleg01_L'), ll: L('lowerleg01_L', 'foot_L') };
-    this.ankle = B.foot_L.y; this.phase = 0; this.speed = 0; this.yaw = 0; this.pos = V(); this.vel = V(); this.idle = 1; this.t = 0; this.smile = 0.06; this.smileT = 0.06;
+    this.ankle = B.foot_L.y; this.phase = 0; this.speed = 0; this.yaw = 0; this.pos = V(); this.vel = V(); this.idle = 1; this.t = 0; this.smile0 = (this.style.smile ?? 0.06); this.smile = this.smileT = this.smile0;
     this.blinkT = 1.5; this.bl = 0; this.gaze = { x: 0, y: 0 }; this.head = { x: 0, y: 0 }; this.sac = V(); this.sacT = 0; this.hairV = V(); this.hairP = V(); this.sit = 0; this.pose = 0; this.curtsy = 0;
     this.lookAt = null; this.wind = V(0.6, 0, 0.3); this.yb = 0; this.gy = 0;
   }
@@ -322,9 +327,9 @@ export class Lisa {
       b.neck01.updateWorldMatrix(true, false); const h = b.head.getWorldPosition(V()); h.y += 0.09; const d = (this.lookAt || cam).clone().sub(h), dist = d.length(); d.applyAxisAngle(_v.set(0, 1, 0), -this.yaw).normalize();
       const ang = Math.atan2(d.x, d.z), front = 1 - smooth(Math.abs(ang), 1.25, 1.75); gx = ang * front; gy = Math.asin(clamp(d.y, -1, 1)) * front; if (dist > 14) gx = gy = 0;
     }
-    const near = this.pose > 0.5 ? 0.44 : lerp(0.42, 0.72, this.idle), hx = clamp(gx * near, -0.75, 0.75), hy = this.pose > 0.5 ? -0.11 : clamp(gy * 0.55, -0.35, 0.4);
+    const near = this.pose > 0.5 ? (this.near ?? 0.44) : lerp(0.42, 0.72, this.idle), hx = clamp(gx * near, -0.75, 0.75), hy = this.pose > 0.5 ? (this.style.nod ?? -0.11) : clamp(gy * 0.55, -0.35, 0.4);
     this.head.x = damp(this.head.x, hx, 2.6, dt); this.head.y = damp(this.head.y, hy, 2.6, dt);
-    if (this.pose > 0.001) { this.head.x = lerp(this.head.x, 0.24, this.pose * 0.2); this.head.y = lerp(this.head.y, -0.11, this.pose * 0.2); }
+    if (this.pose > 0.001) { this.head.x = lerp(this.head.x, this.style.turn ?? 0.24, this.pose * 0.2); this.head.y = lerp(this.head.y, this.style.nod ?? -0.11, this.pose * 0.2); }
     const nod = -this.head.y + 0.02 * Math.sin(ph * 2) * w + cy * 0.28 + 0.008 * Math.sin(t * 0.6), hz = 0.03 * Math.sin(t * 0.43) * this.idle - this.head.x * 0.07;
     E('neck01', nod * 0.18, this.head.x * 0.18, 0); E('neck02', nod * 0.18, this.head.x * 0.2, 0); E('neck03', nod * 0.2, this.head.x * 0.22, hz * 0.4); E('head', nod * 0.44 + (this.headTilt || 0), this.head.x * 0.4 + 0.012 * Math.sin(t * 0.31), hz);
     if ((this.sacT -= dt) < 0) { this.sacT = 0.6 + Math.random() * 2.4; const big = Math.random() < 0.25 ? 3 : 1; this.sac.set((Math.random() - 0.5) * 0.035 * big, (Math.random() - 0.5) * 0.022 * big, 0); }
@@ -338,6 +343,10 @@ export class Lisa {
     // hair lags behind the head
     const hv = _v.set(Math.sin(this.yaw) * sp, 0, Math.cos(this.yaw) * sp), acc = _u.subVectors(this.hairV, hv).multiplyScalar(0.02); this.hairV.lerp(hv, 1 - Math.exp(-6 * dt));
     acc.addScaledVector(this.wind, 0.004 * (1 + Math.sin(t * 1.3))).addScaledVector(hv, -0.010); acc.applyAxisAngle(_p.set(0, 1, 0), -this.yaw); acc.y = 0; this.hairP.lerp(acc, 1 - Math.exp(-7 * dt)); this.uni.uSway.value.copy(this.hairP);
+    // earrings are little pendulums pushed by every turn of the head and every step
+    if (this.drops.length) { const hy = this.yaw + this.head.x, wy = clamp((hy - (this.hy0 ?? hy)) / Math.max(dt, 1e-3), -6, 6); this.hy0 = hy; const ax = clamp((sp - (this.sp0 ?? sp)) / Math.max(dt, 1e-3), -8, 8); this.sp0 = sp;
+      const n = 3, h2 = dt / n; for (let i = 0; i < n; i++) { this.dV.x += (-150 * this.dA.x - 3.2 * this.dV.x + ax * 5 + 9 * w * Math.sin(ph * 2)) * h2; this.dV.z += (-150 * this.dA.z - 3.2 * this.dV.z - wy * 14 + 7 * w * Math.sin(ph)) * h2; this.dA.x = clamp(this.dA.x + this.dV.x * h2, -0.6, 0.6); this.dA.z = clamp(this.dA.z + this.dV.z * h2, -0.6, 0.6); }
+      for (const d of this.drops) d.rotation.set(-b.head.rotation.x - nod * 0.56 + this.dA.x, 0, -hz + this.dA.z); }
     this.group.updateMatrixWorld(true);
     this.skirt.update(dt, b.root.matrixWorld, this.caps, this.ground, this.wind);
   }
@@ -351,6 +360,17 @@ export class Lisa {
     W.quaternion.slerp(half.clone().invert().multiply(q), w); A.quaternion.multiply(half);
   }
   fingerAxis(s, f) { const K = s + f; this.fa ||= {}; if (!this.fa[K]) { const R = this.rest, a = R[`finger${f}-1_${s}`], d = V().subVectors(R[`finger${f}-3_${s}`], a).normalize(), across = V().subVectors(R[`finger2-1_${s}`], R[`finger5-1_${s}`]).normalize(); this.fa[K] = across.addScaledVector(d, -across.dot(d)).normalize(); const md = V().subVectors(R[`finger3-3_${s}`], R[`finger3-1_${s}`]).normalize().lerp(d, 0.35).normalize(); (this.fc ||= {})[K] = new THREE.Quaternion().setFromUnitVectors(d, md); } return this.fa[K]; }
+}
+// long hanging cloth: the free end trails behind the head and stirs in the wind
+function swayify(m, u) {
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSway; uniform float uTime;')
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        float loose = smoothstep( 0.10, 1.0, uv.y ); loose *= loose;
+        transformed += uSway * loose * 1.3;
+        transformed.x += loose * 0.007 * sin( uTime * 1.5 + position.y * 5.0 ); transformed.z -= loose * 0.005 * ( 1.0 + sin( uTime * 1.1 + position.y * 7.0 ) );`);
+  };
 }
 function veilify(m) {
   m.onBeforeCompile = sh => {

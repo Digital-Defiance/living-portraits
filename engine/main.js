@@ -1,7 +1,13 @@
-// Scene setup, camera, input and the portrait view.
+// Runs one portrait: scene, camera, input and the view that lines the figure up with the painting.
+// A page calls run({ World, start, orb, port, lines, model }).
 import * as THREE from 'three';
-import { World, patchFog, TERRACE } from './world.js';
-import { Lisa } from './lisa.js';
+import { patchFog } from './world.js';
+import { Figure } from './figure.js';
+export async function run(cfg) {
+const NM = cfg.name, she = cfg.pron || 'her';
+document.body.insertAdjacentHTML('afterbegin', `<div id="vig"></div><img id="paint" src="painting.jpg" alt="${cfg.alt}"><a id="home" href="../">Gallery</a><div id="hint" role="status"></div>
+<label id="mix">Living <input id="mixr" type="range" min="0" max="100" value="0" aria-label="Fade between the living figure and the painting"> Painted</label><div id="stick" aria-hidden="true"><i></i></div>
+<div id="bar"><button id="bP" aria-pressed="false">Portrait</button><button id="bS" aria-pressed="false">Smile</button><button id="bC">${cfg.bow || 'Curtsy'}</button><button id="bT">Dusk</button></div>`);
 const $ = id => document.getElementById(id), { clamp, damp, lerp } = THREE.MathUtils, Q = new URLSearchParams(location.search);
 const touch = matchMedia('(pointer:coarse)').matches, hi = Q.has('hi') ? Q.get('hi') !== '0' : !touch;
 patchFog();
@@ -13,7 +19,7 @@ const cv = renderer.domElement, scene = new THREE.Scene(), cam = new THREE.Persp
 
 async function fetchModel() {
   // parts.json lists the model file, or several parts; parts marked b64 are base64 text (for hosts that only serve text)
-  const list = await (await fetch('model/parts.json')).json(), total = list.reduce((a, p) => a + p.bytes, 0), out = new Uint8Array(total); let done = 0;
+  const list = await (await fetch(cfg.model || 'parts.json')).json(), total = list.reduce((a, p) => a + p.bytes, 0), out = new Uint8Array(total); let done = 0;
   const offs = []; list.reduce((a, p, i) => (offs[i] = a, a + p.bytes), 0);
   await Promise.all(list.map(async (p, i) => {
     const r = await fetch(p.file); if (!r.ok) throw new Error('model ' + r.status); let o = offs[i];
@@ -24,24 +30,24 @@ async function fetchModel() {
 }
 let world, lisa;
 try {
-  const buf = await fetchModel(); $('pt').textContent = 'Raising the hills'; await new Promise(r => setTimeout(r, 30));
-  world = new World(scene, renderer, { hi }); lisa = await Lisa.load(null, { scene, buffer: buf, ground: world.ground, dense: hi });
-} catch (e) { $('pt').textContent = 'She could not be loaded. Reload the page to try again.'; throw e; }
+  const buf = await fetchModel(); $('pt').textContent = cfg.lines.build; await new Promise(r => setTimeout(r, 30));
+  world = new cfg.World(scene, renderer, { hi }); lisa = await Figure.load(null, { scene, buffer: buf, ground: world.ground, dense: hi, style: cfg.style });
+} catch (e) { $('pt').textContent = 'The model could not be loaded. Reload the page to try again.'; throw e; }
 
 // ---- state
-const START = [0.0, -2.75, 0]; lisa.place(...START);
-const orb = { yaw: 0.35, pitch: 0.10, dist: 2.6, tDist: 4.4, h: 1.18 }; let portrait = false, pk = 0, last = 0, idleCam = 0;
+const START = cfg.start; lisa.place(...START);
+const orb = { yaw: 0.35, pitch: 0.10, dist: 2.6, tDist: 4.4, h: 1.18, ...cfg.orb }; let portrait = false, pk = 0, last = 0, idleCam = 0;
 const mv = { x: 0, y: 0 }, key = {};
 // framing solved from the painting: her face sits at the same place and size as on the panel
-const PORT = { yaw: -0.55, D: 2.0, H: 0.7357, ex: 0.4549, ey: 0.2314, eye: new THREE.Vector3() };
+const PORT = { ...cfg.port, eye: new THREE.Vector3() };
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); layoutPainting(); }
-function panel() { const w = innerWidth, h = innerHeight, A = 960 / 1430, ph = Math.min(h, w / A); return { w: ph * A, h: ph, x: (w - ph * A) / 2, y: (h - ph) / 2 }; }
+function panel() { const w = innerWidth, h = innerHeight, A = PORT.A, ph = Math.min(h, w / A); return { w: ph * A, h: ph, x: (w - ph * A) / 2, y: (h - ph) / 2 }; }
 function layoutPainting() { const p = panel(), s = $('paint').style; s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px'; }
 addEventListener('resize', resize); resize();
-function setPortrait(v) { portrait = v; document.body.classList.toggle('portrait', v); $('bP').setAttribute('aria-pressed', v); $('mixr').value = 0; $('paint').style.opacity = 0; if (v) { lisa.place(...START); lisa.yaw = PORT.yaw; lisa.lookAt = null; say('Slide to compare her with the panel in the Louvre.'); } else { orb.yaw = 0.3; orb.pitch = 0.08; orb.tDist = 4; } }
+function setPortrait(v) { portrait = v; document.body.classList.toggle('portrait', v); $('bP').setAttribute('aria-pressed', v); $('mixr').value = 0; $('paint').style.opacity = 0; if (v) { lisa.place(...START); lisa.yaw = PORT.yaw; lisa.lookAt = null; say(cfg.lines.portrait); } else { Object.assign(orb, { pitch: 0.08, tDist: 4, yaw: cfg.orb?.yaw ?? 0.3 }); } }
 $('mixr').oninput = e => $('paint').style.opacity = e.target.value / 100;
 $('bP').onclick = () => setPortrait(!portrait);
-$('bS').onclick = () => { const on = $('bS').getAttribute('aria-pressed') !== 'true'; $('bS').setAttribute('aria-pressed', on); lisa.smileT = on ? 0.62 : 0.06; };
+$('bS').onclick = () => { const on = $('bS').getAttribute('aria-pressed') !== 'true'; $('bS').setAttribute('aria-pressed', on); lisa.smileT = on ? (cfg.smile ?? 0.62) : lisa.smile0; };
 const curtsy = () => { if (!lisa.curtsy && lisa.speed < 0.2) lisa.curtsy = 0.001; }; $('bC').onclick = curtsy;
 const times = ['golden', 'dusk', 'morning'], names = { golden: 'Afternoon', dusk: 'Dusk', morning: 'Morning' }; $('bT').onclick = () => { const i = (times.indexOf(world.time) + 1) % 3; world.setTime(times[i]); $('bT').textContent = names[times[(i + 1) % 3]]; };
 
@@ -57,7 +63,7 @@ for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pt
 cv.addEventListener('wheel', e => { e.preventDefault(); orb.tDist = clamp(orb.tDist * Math.exp(e.deltaY * 0.0011), 0.62, 16); }, { passive: false });
 
 // ---- loop
-const v9 = new THREE.Vector3(), tgt = new THREE.Vector3(), cp = new THREE.Vector3(), lp = new THREE.Vector3(), a1 = new THREE.Vector3(), a2 = new THREE.Vector3(), smoothY = { v: TERRACE };
+const v9 = new THREE.Vector3(), tgt = new THREE.Vector3(), cp = new THREE.Vector3(), lp = new THREE.Vector3(), a1 = new THREE.Vector3(), a2 = new THREE.Vector3(), smoothY = { v: lisa.pos.y };
 function step(dt) {
   let ix = mv.x + (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0), iy = mv.y + (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0); let m = Math.min(1, Math.hypot(ix, iy)); if (portrait && m > 0.2) setPortrait(false);
   if (lisa.curtsy) { lisa.curtsy += dt / 2.6; if (lisa.curtsy >= 1) lisa.curtsy = 0; m = 0; }
@@ -70,7 +76,7 @@ function step(dt) {
   const near = 1 - THREE.MathUtils.smoothstep(orb.dist, 0.8, 3.0); tgt.set(lisa.pos.x, smoothY.v + lerp(1.12, 1.45, near), lisa.pos.z); const cy = Math.cos(orb.pitch);
   cp.set(Math.sin(orb.yaw) * cy, Math.sin(orb.pitch), Math.cos(orb.yaw) * cy); let D = orb.dist; for (const b of world.boxes) { if (b.top < tgt.y || (b.w < 1 || b.d < 1)) continue; const c = Math.cos(b.r), s = Math.sin(b.r); for (let t = 0.4; t < D; t += 0.25) { const dx = tgt.x + cp.x * t - b.x, dz = tgt.z + cp.z * t - b.z; if (tgt.y + cp.y * t < b.top + .5 && Math.abs(dx * c - dz * s) < b.w / 2 + .35 && Math.abs(dx * s + dz * c) < b.d / 2 + .35) { D = Math.max(0.6, t - 0.3); break; } } }
   a1.copy(tgt).addScaledVector(cp, D); a1.y = Math.max(a1.y, world.ground(a1.x, a1.z) + 0.25); a2.copy(tgt);
-  if (pk > 0.001) { const P = PORT, e = pk * pk * (3 - 2 * pk), W = P.H * 960 / 1430; lisa.b.eye_L.getWorldPosition(lp); lisa.b.eye_R.getWorldPosition(v9); lp.add(v9).multiplyScalar(0.5); if (P.eye.lengthSq() === 0 || P.eye.distanceTo(lp) > 0.5) P.eye.copy(lp); P.eye.lerp(lp, 1 - Math.exp(-1.5 * dt));
+  if (pk > 0.001) { const P = PORT, e = pk * pk * (3 - 2 * pk), W = P.H * P.A; lisa.b.eye_L.getWorldPosition(lp); lisa.b.eye_R.getWorldPosition(v9); lp.add(v9).multiplyScalar(0.5); if (P.eye.lengthSq() === 0 || P.eye.distanceTo(lp) > 0.5) P.eye.copy(lp); P.eye.lerp(lp, 1 - Math.exp(-1.5 * dt));
     v9.set(P.eye.x + (0.5 - P.ex) * W, P.eye.y + (P.ey - 0.5) * P.H, P.eye.z + P.D); a1.lerp(v9, e); v9.z -= P.D; a2.lerp(v9, e); }
   cam.position.copy(a1); cam.lookAt(a2); const wide = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.32 : 1; let fov = 42 * wide; if (pk > 0) { const p = panel(); fov = lerp(fov, 2 * Math.atan(PORT.H / 2 / PORT.D * innerHeight / p.h) * 180 / Math.PI, pk); } if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   cam.updateMatrixWorld(); lisa.update(dt, cam.position); world.update(dt, cam, lisa.pos, cam.position.distanceTo(tgt));
@@ -84,7 +90,8 @@ function tune(dt) {
 }
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0.016); if (!document.hidden && last && now - last < 500) tune((now - last) / 1000); last = now; step(dt); renderer.render(scene, cam); if (!Q.has('shot')) requestAnimationFrame(frame); }
 window.__app = { lisa, world, orb, step, cam, setPortrait, key, mv, renderer, scene, PORT, say };
-if (Q.has('shot')) { // still frame for checks
+lisa.near = PORT.near; if (Q.has('shot')) { // still frame for checks
   if (Q.has('time')) world.setTime(Q.get('time')); if (Q.has('at')) lisa.place(...Q.get('at').split(',').map(Number)); smoothY.v = lisa.pos.y; if (Q.has('orb')) { const o = Q.get('orb').split(',').map(Number); orb.yaw = o[0]; orb.pitch = o[1]; orb.dist = orb.tDist = o[2]; } if (Q.has('portrait')) { setPortrait(true); pk = 1; } if (Q.has('walk')) mv.y = Number(Q.get('walk')); if (Q.has('smile')) $('bS').click(); if (Q.has('mix')) $('paint').style.opacity = Q.get('mix'); if (Q.has('noui')) for (const i of ['bar', 'mix', 'hint', 'stick']) $(i).remove(); if (Q.has('curtsy')) lisa.curtsy = 0.02;
   for (let i = 0; i < Number(Q.get('n') || 60); i++) step(1 / 30); await new Promise(r => setTimeout(r, 2500)); lisa.setMorph('blink', 0.06); $('load').remove(); renderer.render(scene, cam); renderer.render(scene, cam); console.warn('tris', renderer.info.render.triangles, 'calls', renderer.info.render.calls); document.title = 'done';
-} else { $('pb').style.width = '100%'; step(0.016); renderer.compile(scene, cam); requestAnimationFrame(frame); setTimeout(() => { $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 1200); say(touch ? 'Left thumb walks her. Drag to look around, pinch to come closer.' : 'W A S D or arrows to walk, Shift to hurry. Drag to look, scroll to come closer.'); }, 500); }
+} else { $('pb').style.width = '100%'; lisa.near = PORT.near; step(0.016); renderer.compile(scene, cam); requestAnimationFrame(frame); setTimeout(() => { $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 1200); say(touch ? `Left thumb walks ${she}. Drag to look around, pinch to come closer.` : 'W A S D or arrows to walk, Shift to hurry. Drag to look, scroll to come closer.'); }, 500); }
+}

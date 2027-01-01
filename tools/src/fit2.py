@@ -28,7 +28,7 @@ for d in base:
         if b.startswith('r-') or 'trans-in' in b and d in('head','mouth','nose') or 'trans-out' in b and d in('head','mouth','nose'): continue
         if 'cleft' in b or 'laugh' in b or 'epicanthus' in b or 'bag' in b or 'back-scale' in b or 'angle-' in b and d=='head' or d=='head' and 'trans' in b or 'nubian' in b: continue
         if not any(k in b for k in base[d]): continue
-        if b in('nose-trans-forward','nose-scale-depth-incr','nose-hump-incr','nose-greek-incr','head-age-incr','chin-prognathism-incr'): continue
+        if b in('nose-trans-forward','nose-scale-depth-incr','nose-hump-incr','nose-greek-incr','head-age-incr','chin-prognathism-incr') or b in os.environ.get('SKIP','').split(','): continue
         names.append(d+'/'+b)
 names+=['expression/units/caucasian/mouth-corner-puller','expression/units/caucasian/mouth-retraction','expression/units/caucasian/mouth-compression','expression/units/caucasian/eye-left-slit','expression/units/caucasian/mouth-elevation']
 G=[]
@@ -47,8 +47,8 @@ C=S0.mean(0)
 x0=np.zeros(len(names))
 for k,vv in {'head/head-fat-incr':.45,'head/head-age-decr':.35,'head/head-oval':.3,'cheek/l-cheek-volume-incr':.35,'expression/units/caucasian/mouth-corner-puller':.22}.items(): x0[names.index(k)]=vv
 # skull control points stay human: 3D anchors
-sk=np.array([v for v in bv if V0[v,1]>S0[:,1].min()-.3 and (V0[v,1]>S0[:,1].max()+.05 or V0[v,2]<S0[:,2].min()-.05)])[::9]
-SA=G[:,sk].reshape(len(G),-1).T*22.0
+sk=np.array([v for v in bv if V0[v,1]>S0[:,1].min()-.3 and (V0[v,1]>S0[:,1].max()+(.05 if not os.environ.get('SKULL') else -.12) or V0[v,2]<S0[:,2].min()-.05)])[::9]
+SA=G[:,sk].reshape(len(G),-1).T*float(os.environ.get('SKULL','22'))
 p=np.array([0.0,-.3,0,280.,P2[:,0].mean(),P2[:,1].mean(),0.02]);x=x0.copy()
 reg=float(sys.argv[1]) if len(sys.argv)>1 else 9.
 for it in range(25):
@@ -82,7 +82,8 @@ e=np.unique(np.sort(np.vstack([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1),axis=0);Ad=
 dg=np.maximum(np.asarray(Ad.sum(1)).ravel(),1)[:,None]
 for _ in range(14): D3=.5*D3+.5*(Ad@D3)/dg
 V2=V+D3;Vproj=V2.copy()
-V2+=.17*(target('expression/units/caucasian/mouth-corner-puller'))+.05*target('mouth/mouth-angles-up')
+WHO=os.environ.get('WHO','lisa')
+if WHO=='lisa': V2+=.17*(target('expression/units/caucasian/mouth-corner-puller'))+.05*target('mouth/mouth-angles-up')
 V2+=.35*target('neck/neck-scale-vert-decr')+.25*target('nose/nose-trans-backward')
 # relax upper-lip/philtrum bumps
 um=(np.abs(V2[:,0])<.42)&(V2[:,2]>X[:,2].max()-.75)

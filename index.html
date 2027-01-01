@@ -2,47 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mona Lisa, walking</title>
-<meta name="claude:search" content="An interactive 3D scene in Three.js where the Mona Lisa steps out of her frame as a living, walking woman. Walk her down a winding road, over an arched stone bridge and into a Renaissance hill village, orbit the camera, make her smile or curtsy, change the hour, or line her up with Leonardo's painting. Warm, misty, painterly light. A walkable character demo or art game.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Living Portraits</title>
+<meta name="description" content="Famous portraits as living people you can walk through their own world: the Mona Lisa in her valley, the Girl with a Pearl Earring in Delft. Runs in your browser.">
+<meta property="og:title" content="Living Portraits"><meta property="og:image" content="https://gallery.digitaldefiance.org/pearl/painting.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&display=swap">
 <style>
-:root{--ink:#f3e6c4;--deep:#17150d;--gold:#d9a544}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);color-scheme:dark;font:500 18px/1.35 Cormorant,Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
-#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(20,12,4,.42))}
-#bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:4px;pointer-events:none}
-#bar button{pointer-events:auto;min-height:44px;padding:0 15px;border:0;background:rgba(23,21,13,.62);color:var(--ink);font:inherit;cursor:pointer}
-#bar button:first-child{border-radius:23px 0 0 23px;padding-left:20px}#bar button:last-child{border-radius:0 23px 23px 0;padding-right:20px}
-#bar button:hover{background:rgba(23,21,13,.85)}#bar button[aria-pressed=true]{background:var(--gold);color:#1c1405}
-button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#stick{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(82px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(243,230,196,.13);border:1.5px solid rgba(243,230,196,.4);touch-action:none}
-#stick i{position:absolute;left:37px;top:37px;width:48px;height:48px;border-radius:50%;background:rgba(243,230,196,.75)}
-#hint{position:fixed;top:calc(16px + env(safe-area-inset-top));left:16px;right:16px;text-align:center;text-shadow:0 1px 6px #000b;transition:opacity .8s;pointer-events:none}
-#mix{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));display:none;align-items:center;gap:12px;background:rgba(23,21,13,.62);padding:4px 20px;border-radius:24px;white-space:nowrap}
-#mix input{width:min(38vw,240px);height:44px;accent-color:var(--gold)}
-body.portrait #mix{display:flex}body.portrait #stick{display:none}
-#paint{position:fixed;opacity:0;pointer-events:none;transform-origin:0 0;left:0;top:0}
-#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 38%,#4a4a2c,#1b1a0f 72%);transition:opacity 1.1s}
-#load h1{font-size:clamp(40px,11vw,68px);line-height:1;font-weight:500;margin:0 0 10px;font-style:italic}
-#load p{margin:0 0 26px;max-width:26em}#load div{width:220px;height:3px;background:#f3e6c433}#load div i{display:block;height:100%;width:0;background:var(--gold)}
-#load small{font-size:16px;margin-top:12px}
-@media(pointer:fine){#stick{display:none}}
-@media(max-width:430px){#bar button{padding:0 11px}#bar button:first-child{padding-left:15px}#bar button:last-child{padding-right:15px}}
+:root{--wall:#39443d;--ink:#f1e9d6;--gilt:#c99a3f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--wall) linear-gradient(#ffffff0a,#0000 30%,#0005);color:var(--ink);font:500 19px/1.4 Cormorant,Georgia,serif;padding:calc(28px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom))}
+header{max-width:1120px;margin:0 auto 34px}
+h1{font-size:clamp(38px,8vw,64px);line-height:1;font-weight:500;margin:0 0 10px}
+header p{margin:0;max-width:34em}
+main{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:44px 40px;align-items:end}
+a.work{color:inherit;text-decoration:none;display:block}
+.frame{display:block;border:13px solid;border-color:#d9b05e #9c6f24 #7c5518 #c4953d;box-shadow:0 0 0 2px #2a1c08,0 22px 34px -10px #000a;background:#0c0b08;transition:transform .35s}
+.frame img{display:block;width:100%;height:clamp(330px,54vh,500px);object-fit:cover;box-shadow:inset 0 0 0 2px #0008}
+a.work:hover .frame{transform:translateY(-4px)}
+a.work:focus-visible{outline:3px solid var(--gilt);outline-offset:8px}
+h2{font-size:28px;line-height:1.1;font-weight:600;margin:22px 0 3px}
+.work p{margin:0;opacity:.88}
+footer{max-width:1120px;margin:52px auto 0;font-size:17px;opacity:.85}footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){.frame{transition:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="vig"></div>
-<img id="paint" src="tex/painting.jpg" alt="Leonardo's Mona Lisa, for comparison">
-<div id="hint"></div>
-<label id="mix">Living <input id="mixr" type="range" min="0" max="100" value="0" aria-label="Fade between the living Lisa and the painting"> Painted</label>
-<div id="stick" aria-hidden="true"><i></i></div>
-<div id="bar">
-  <button id="bP" aria-pressed="false">Portrait</button><button id="bS" aria-pressed="false">Smile</button><button id="bC">Curtsy</button><button id="bT">Dusk</button>
-</div>
-<div id="load"><h1>Lisa</h1><p>Five hundred years of sitting still. She would like to stretch her legs.</p><div><i id="pb"></i></div><small id="pt">Fetching her</small></div>
-<script type="module" src="main.js"></script>
+<header><h1>Living Portraits</h1><p>Choose someone. They’ll step out of the frame, and you can walk them through the world they came from.</p></header>
+<main>
+<a class="work" href="lisa/"><span class="frame"><img src="lisa/painting.jpg" alt="Leonardo’s Mona Lisa" style="object-position:50% 12%"></span><h2>Mona Lisa</h2><p>Leonardo da Vinci, about 1503. A valley in Italy.</p></a>
+<a class="work" href="pearl/"><span class="frame"><img src="pearl/painting.jpg" alt="Vermeer’s Girl with a Pearl Earring" style="object-position:45% 50%"></span><h2>Girl with a Pearl Earring</h2><p>Johannes Vermeer, about 1665. A canal in Delft.</p></a>
+<!--more-->
+</main>
+<footer>Each portrait downloads 15 to 25 MB. <a href="https://github.com/Digital-Defiance/living-portraits">Source and how it’s made</a></footer>
 </body>
 </html>

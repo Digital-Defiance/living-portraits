@@ -49,6 +49,6 @@ class GLB:
     def save(s,p):
         while len(s.b)%4:s.b.append(0)
         s.j['buffers'][0]['byteLength']=len(s.b);j={k:v for k,v in s.j.items() if v!=[]}
-        js=json.dumps(j,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
+        js=json.dumps(j,separators=(',',':'),allow_nan=False).encode();js+=b' '*(-len(js)%4)
         with open(p,'wb') as f:
             f.write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(s.b)));f.write(struct.pack('<I4s',len(js),b'JSON'));f.write(js);f.write(struct.pack('<I4s',len(s.b),b'BIN\0'));f.write(s.b)

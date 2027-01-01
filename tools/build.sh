@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# Rebuilds model/lisa.glb and tex/ from public sources. Needs Python 3.13 (for the bpy wheel) and git.
-#   pip install bpy mediapipe opencv-python-headless scipy numba pillow
+# Rebuilds one person from public sources:  tools/build.sh lisa | pearl | vincent
+# Needs Python 3.13 (for the bpy wheel) and git.  pip install bpy mediapipe opencv-python-headless scipy numba pillow
 set -euo pipefail
-cd "$(dirname "$0")"; mkdir -p build ref ../model ../tex
+WHO="${1:?usage: build.sh lisa|pearl|vincent}"; export WHO; HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"; mkdir -p ref work/"$WHO"/{build,ref}
+U=https://commons.wikimedia.org/wiki/Special:FilePath
+case "$WHO" in
+  lisa)    SRC="$U/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg?width=1920"; SCALE=1; REG=30;;
+  pearl)   SRC="$U/Meisje_met_de_parel.jpg"; SCALE=.42; REG=90; export SKULL=70 SKIP=head-scale-horiz-decr,head-triangular,chin-jaw-drop-decr,cheek-bones-incr,l-cheek-bones-incr;;
+  vincent) SRC="$U/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg?width=1920"; SCALE=1; REG=60; export SKULL=60;;
+  *) echo "unknown person: $WHO" >&2; exit 1;;
+esac
 [ -d mh ] || git clone --depth 1 https://github.com/makehumancommunity/makehuman mh
-[ -f ref/mona_full.jpg ] || curl -fsSL --retry 6 --retry-delay 10 -A "mona-lisa build script" -o ref/mona_full.jpg "https://commons.wikimedia.org/wiki/Special:FilePath/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg?width=1920"
+[ -f "ref/$WHO.jpg" ] || curl -fsSL --retry 6 --retry-delay 20 -A "living-portraits build script (https://github.com/Digital-Defiance/living-portraits)" -o "ref/$WHO.jpg" "$SRC"
 [ -f ref/face.task ] || curl -fsSL -o ref/face.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
-python3 src/lm.py        # 478 landmarks on the painting
-python3 src/fit.py       # the same landmarks on the base mesh
-python3 src/fit2.py 30   # solve camera and face shape
-python3 src/bake.py      # painting to skin textures
-python3 src/build.py     # hair, clothes, rig, morphs, GLB
-cp build/lisa.glb ../model/lisa.glb
-python3 -c "import json,os;json.dump([{'file':'model/lisa.glb','bytes':os.path.getsize('../model/lisa.glb')}],open('../model/parts.json','w'))"
-[ "${1:-}" = "--textures" ] && python3 src/tex.py || true
+cd "work/$WHO"; ln -sfn ../../src src; ln -sfn ../../mh mh; ln -sf ../../../ref/face.task ref/face.task
+python3 src/prep.py "../../ref/$WHO.jpg" "$SCALE"   # landmarks on the painting
+python3 src/fit.py                                  # the same landmarks on the base mesh
+python3 src/fit2.py "$REG"                          # solve camera and face shape
+python3 src/bake.py                                 # painting to skin textures
+python3 src/build.py                                # hair, clothes, rig, morphs, GLB
+cp build/figure.glb "$HERE/../$WHO/figure.glb"
+python3 -c "import json,os,sys;p=sys.argv[1];json.dump([{'file':'figure.glb','bytes':os.path.getsize(p+'/figure.glb')}],open(p+'/parts.json','w'))" "$HERE/../$WHO"

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Girl with a Pearl Earring, walking</title>
+<meta name="description" content="Vermeer’s Girl with a Pearl Earring as a living, walking person beside a canal in 1660s Delft, in your browser.">
+<meta property="og:title" content="Girl with a Pearl Earring, walking"><meta property="og:description" content="Vermeer’s Girl with a Pearl Earring as a living, walking person beside a canal in 1660s Delft, in your browser."><meta property="og:image" content="https://gallery.digitaldefiance.org/pearl/painting.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="../engine/style.css">
+<style>:root{--ink:#eef0ea;--deep:#10151c;--gold:#e3bd62}#load{background:radial-gradient(ellipse at 50% 38%,#2b3a4e,#0d1016 72%)}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load"><h1>The girl</h1><p>She only meant to look over her shoulder. Delft is waiting outside.</p><div><i id="pb"></i></div><small id="pt">Fetching her</small></div>
+<script type="module">
+import { run } from '../engine/main.js';
+import { Delft } from './delft.js';
+run({ name: 'The girl', World: Delft, alt: 'Vermeer\u2019s Girl with a Pearl Earring, for comparison', start: [7.3, 12.5, -0.1], orb: { yaw: 0.32 },
+  port: { yaw: -1.25, D: 2.6, H: 0.4715, ex: 0.4130, ey: 0.3917, A: 1080 / 1264, near: 0.55 }, style: { smile: 0.02, turn: 0.64 }, smile: 0.55,
+  lines: { build: 'Laying the bricks of Delft', portrait: 'Slide to compare her with the canvas in the Mauritshuis.' } });
+</script>
+</body>
+</html>

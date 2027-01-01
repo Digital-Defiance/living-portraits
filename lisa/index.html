@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mona Lisa, walking</title>
+<meta name="description" content="The Mona Lisa as a living, walking woman in a Renaissance valley, in your browser.">
+<meta property="og:title" content="Mona Lisa, walking"><meta property="og:description" content="The Mona Lisa as a living, walking woman in a Renaissance valley, in your browser."><meta property="og:image" content="https://gallery.digitaldefiance.org/lisa/painting.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="../engine/style.css">
+<style></style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load"><h1>Lisa</h1><p>Five hundred years of sitting still. She would like to stretch her legs.</p><div><i id="pb"></i></div><small id="pt">Fetching her</small></div>
+<script type="module">
+import { run } from '../engine/main.js';
+import { World } from '../engine/world.js';
+run({ name: 'Lisa', World, alt: 'Leonardo\u2019s Mona Lisa, for comparison', start: [0, -2.75, 0], orb: { yaw: 0.35 },
+  port: { yaw: -0.55, D: 2.0, H: 0.7357, ex: 0.4549, ey: 0.2314, A: 960 / 1430 },
+  lines: { build: 'Raising the hills', portrait: 'Slide to compare her with the panel in the Louvre.' } });
+</script>
+</body>
+</html>

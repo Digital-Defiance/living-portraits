@@ -1,0 +1,20 @@
+# ---------- the girl: colours, neckline
+IRIS=([.050,.043,.036],[.060,.050,.034])
+mJak=G.mat(name='jacket',pbrMetallicRoughness=dict(baseColorFactor=[.33,.175,.042,1],metallicFactor=0,roughnessFactor=.82),normalTexture=dict(index=tW,scale=.30),doubleSided=True)
+mBod=mSat=mUpper=mJak;PUFF=.74;CUFF=.012;CREASE=.42;LOOSE=(.24,170,.05)
+mGown=G.mat(name='gown',pbrMetallicRoughness=dict(baseColorFactor=[.030,.045,.085,1],metallicFactor=0,roughnessFactor=.82),normalTexture=dict(index=tG,scale=.5),doubleSided=True)
+mLinen=G.mat(name='linen',pbrMetallicRoughness=dict(baseColorFactor=[.74,.71,.64,1],metallicFactor=0,roughnessFactor=.85),normalTexture=dict(index=tG,scale=.18),doubleSided=True)
+mBlue=G.mat(name='turban',pbrMetallicRoughness=dict(baseColorFactor=[.095,.185,.43,1],metallicFactor=0,roughnessFactor=.72),normalTexture=dict(index=tG,scale=.22),doubleSided=True)
+mTail=G.mat(name='tail',pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1],metallicFactor=0,roughnessFactor=.7),normalTexture=dict(index=tG,scale=.25),doubleSided=True)
+mPearl=G.mat(name='pearl',pbrMetallicRoughness=dict(baseColorFactor=[.80,.79,.76,1],metallicFactor=.35,roughnessFactor=.16))
+mGold=G.mat(name='gold',pbrMetallicRoughness=dict(baseColorFactor=[.75,.48,.16,1],metallicFactor=1,roughnessFactor=.3))
+sh=jp(B['upperarm01.L']['head']);clav=jp(B['clavicle.L']['head']);print('shoulder',sh,'clav',clav,'C2',C2)
+V0_=V.copy();ea_=np.exp(-(((np.abs(V[:,0])-.86)/.20)**2+((V[:,1]-C2[1]+.05)/.62)**2+((V[:,2]-(C2[2]-.97))/.42)**2)**2)*ss_(-.62,-.36,V[:,1]-C2[1])*(np.arange(len(V))<13380)
+V[:,0]-=np.sign(V[:,0])*np.clip(np.abs(V[:,0])-.76,0,1)*.80*np.clip(ea_*1.6,0,1);BN=vnormals(V,BT)   # the band presses the ears flat
+edge_y=lambda a:np.interp(np.degrees(np.abs(a)),[0,14,26,36,48,60,72,84,96,110,135,160,180],[.70,.68,.60,.47,.30,.10,-.10,-.26,-.34,-.38,-.42,-.45,-.46])
+# her hair is bound tight: the crown under the cloth is lower and further back than the bare base head
+c0_=np.array([0,C2[1]+.25,C2[2]-1.0]);r_=V-c0_;az_=np.arctan2(r_[:,0],r_[:,2]);up_=V[:,1]-(C2[1]+edge_y(az_))
+k_=ss_(-.02,.75,up_)*(np.arange(len(V))<13380)*(V[:,1]>C2[1]-.6);V=c0_+r_*(1-k_*(.125+.05*np.clip(np.cos(az_),0,1)))[:,None];BN=vnormals(V,BT)
+def neck_s(X):   # high neckline: the jacket closes round the neck under a linen collar
+    ax=np.abs(X[:,0]);t=1/(1+np.exp(-(X[:,2]-.05)/.22))
+    return X[:,1]-((clav[1]+.34)*t+(clav[1]+.78)*(1-t)+1.5*.10*np.log1p(np.exp((ax-.58)/.10)))

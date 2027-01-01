@@ -1,5 +1,6 @@
 tools/mh/
 tools/ref/
+tools/work/
 tools/build/
 __pycache__/
 node_modules/
