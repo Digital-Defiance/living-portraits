@@ -15,7 +15,7 @@ for j in range(NY+1):
     t_=j/NY;y=yt+(yb2-yt)*t_
     for i in range(NA+1):
         s=i/NA;a=np.radians(52+(222-52)*s);fold=(.09*np.sin(s*19+y*1.1)+.05*np.sin(s*39-y*2))*(.15+t_)
-        r=1.5+.55*t_+fold;P.append([np.sin(a)*r,y-.35*s**2*(1-t_)-.15*(1-s)**3*(1-t_),np.cos(a)*r*.8]);h.append(.22+.55*t_*t_+fold*.8)
+        r=1.5+.55*t_+fold;P.append([np.sin(a)*r,y-.35*s**2*(1-t_)-.15*(1-s)**3*(1-t_),np.cos(a)*r*.8]);h.append(.22+.13*(1-t_)**3+.55*t_*t_+fold*.8)
 P=np.array(P);h=np.array(h);T=grid(P,NY,NA);Q_=P.copy()
 for _ in range(4): Q_,_n=onto(Q_,h)
 w_=np.clip((P[:,1]-(waist-.2))/1.3,0,1)[:,None];P=Q_*w_+P*(1-w_);A=adj_(T,len(P))

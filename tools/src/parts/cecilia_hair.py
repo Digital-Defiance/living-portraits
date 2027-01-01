@@ -72,9 +72,15 @@ def tube(path,rad,m=10,ref=(0,1,0)):
 # the fine black fillet round her brow
 yf=(lp[10][1]*.52+lp[151][1]*.48) if True else 0
 az=np.linspace(-np.pi,np.pi,241);el=np.full(241,.5);yy_=yf-.10*(1-np.cos(az))
+from scipy.ndimage import maximum_filter1d as mf
+# it lies ON whatever is outermost there, bare forehead or hair, measured along each ray from the middle of the head
+Q_=np.vstack([HPs,W3.reshape(-1,3)-o0]);qr=np.linalg.norm(Q_,axis=1);qT=cKDTree(Q_/qr[:,None])
+def outer(d): return np.array([np.percentile(qr[i],97) if i else float(headR(d_)) for d_,i in zip(d,qT.query_ball_point(d,.035))])
 for _ in range(8):
-    r=headR(dirs(az,el))+.095;el=np.arcsin(np.clip((yy_-o0[1])/r,-1,1))
-P,T=tube(o0+dirs(az,el)*(headR(dirs(az,el))+.095)[:,None],.012,8);P,_=push(P,.02)
+    r=outer(dirs(az,el));el=np.arcsin(np.clip((yy_-o0[1])/r,-1,1))
+el=gf(el[:-1],9,mode='wrap');el=np.r_[el,el[:1]]
+r=outer(dirs(az,el))[:-1];r=gf(mf(r,15,mode='wrap'),6,mode='wrap');r=np.r_[r,r[:1]]
+P,T=tube(o0+dirs(az,el)*(r+.014)[:,None],.009,8)
 JJ,WW=head_w(P);G.mesh('fig_fillet',W2(P),T,vnormals(P,T),None,JJ,WW,mat=mBand,skin=0)
 # the long tail down her back, wound with ribbon
 start=o0+ED(180,-33)*(headR(ED(180,-33))+.10)
